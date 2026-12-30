@@ -740,7 +740,7 @@ header .wordmark {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-.sponsor-slots button {
+.sponsor-slots > * {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -752,10 +752,22 @@ header .wordmark {
   font-size: 13px;
   background: #100e0fcc;
 }
+.sponsor-card {
+  background: #151313;
+  border: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--paper);
+}
+.sponsor-icon {
+  width: clamp(36px, 2.6vw, 46px);
+  aspect-ratio: 1;
+  border-radius: 20%;
+  object-fit: contain;
+}
 .sponsor-slots svg {
   color: var(--link);
 }
-.sponsor-slots button:is(:hover, :focus-visible) {
+.sponsor-slots > :is(:hover, :focus-visible) {
   background: #201215;
   border-color: var(--red);
   color: var(--paper);
@@ -771,23 +783,33 @@ header .wordmark {
   }
   .directory {
     position: relative;
-    min-height: calc(3 * var(--slot-width) * 0.78 + 36px);
+    --slot-height: calc(var(--slot-width) * 0.78);
+    --step: calc(var(--slot-height) + 18px);
+    min-height: calc(2 * var(--step) + var(--slot-height));
   }
+  /* Read the six slots across the two rails, from top to bottom. */
   .sponsor-slots {
-    position: absolute;
-    top: 0;
-    width: var(--slot-width);
-    grid-template-columns: 1fr;
-    gap: 18px;
+    display: contents;
   }
-  .sponsor-slots:first-of-type {
+  .sponsor-slots > * {
+    position: absolute;
+    width: var(--slot-width);
+    min-height: var(--slot-height);
+    top: var(--step);
+  }
+  .sponsor-slots:first-of-type > :nth-child(-n + 2) {
+    top: 0;
+  }
+  .sponsor-slots:last-of-type > :nth-child(n + 2) {
+    top: calc(2 * var(--step));
+  }
+  .sponsor-card:nth-child(odd),
+  .sponsor-slots button:nth-child(even) {
     right: calc(100% + var(--slot-gap));
   }
-  .sponsor-slots:last-of-type {
+  .sponsor-card:nth-child(even),
+  .sponsor-slots button:nth-child(odd) {
     left: calc(100% + var(--slot-gap));
-  }
-  .sponsor-slots button {
-    min-height: calc(var(--slot-width) * 0.78);
   }
 }
 @media (width < 1200px) {
@@ -798,10 +820,13 @@ header .wordmark {
   .sponsor-slots:not(:has(~ article)) {
     display: none;
   }
-  .sponsor-slots button {
-    min-height: 64px;
+  .sponsor-slots > * {
+    min-height: 72px;
     gap: 4px;
-    font-size: 12px;
+    font-size: clamp(10px, 2.8vw, 13px);
+  }
+  .sponsor-icon {
+    width: 30px;
   }
 }
 

@@ -86,10 +86,11 @@ fn results(mut v: web.View<()>, page: Page) {
     }
     // On narrow screens the two side columns become rows within the list.
     for i in 0..page.projects.len() {
-        if i == 2 || i == 7 { sponsor_slots(mut v) }
+        if i == 2 { sponsors(mut v) }
+        if i == 7 { sponsor_slots(mut v) }
         if !page.projects[i].pinned { project(mut v, page.projects[i]) }
     }
-    if page.projects.len() <= 2 { sponsor_slots(mut v) }
+    if page.projects.len() <= 2 { sponsors(mut v) }
     if page.projects.len() <= 7 { sponsor_slots(mut v) }
     if page.projects.is_empty() {
         v.div(class: "empty") { v =>
@@ -98,6 +99,23 @@ fn results(mut v: web.View<()>, page: Page) {
         }
     }
     pagination(mut v, page)
+}
+
+fn sponsor(mut v: web.View<()>, name: str, icon: str, url: str) {
+    v.link(url, class: "sponsor-card") { v =>
+        v.attr("target", "_blank")
+        v.attr("rel", "sponsored noopener noreferrer")
+        image(mut v, icon, "sponsor-icon")
+        v.text(name)
+    }
+}
+
+fn sponsors(mut v: web.View<()>) {
+    v.aside(class: "sponsor-slots", label: "Sponsors") { v =>
+        sponsor(mut v, "InstaBox", "/instabox.png", "https://go.instabox.sh/vaibhav-pathak")
+        sponsor(mut v, "ComputeSDK", "/computesdk.png", "https://computesdk.com/?ref=bloodlist")
+        sponsor(mut v, "Context.dev", "/context.png", "https://context.dev/?ref=bloodlist")
+    }
 }
 
 fn sponsor_slots(mut v: web.View<()>) {

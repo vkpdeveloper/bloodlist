@@ -11,3 +11,11 @@
 [Red ink](public/ink.webp) uses the supplied 960 × 320 crop of the original image. The original prompt follows.
 
 Create a panoramic abstract screen-print texture for a black programming website masthead. Black ink meets a cloud of deep crimson blood-red pigment suspended in water. A thin, dramatic, sinuous ribbon of red ink curls and billows through the frame, disintegrating into tendrils, tiny dust-like speckles, and a few fine loose strands. Screen printed with a rough mid-century halftone from a photocopied punk zine, richly textured and tactile. Extreme macro. The left third is pure pitch black negative space, the strongest most intricate deep red areas on the right half, a diagonal current from lower middle to upper right. Only two inks, pure black and crimson red. Deep moody shadows, a porous grain, patches of vivid red, no white, no other colors. No symbols, letters, text, logo, objects, figures, drops, or borders.
+
+## Sponsor marks
+
+The directory serves the three sponsor marks locally as 160 × 160 PNGs. Each mark belongs to its respective sponsor.
+
+- [InstaBox](https://instabox.sh/) uses its [site icon](https://instabox.sh/assets/b5a0bdd319d4373f/favicon.svg).
+- [ComputeSDK](https://computesdk.com/) uses the square mark from its [dark-background logo](https://logos.computesdk.com/api/svg/computesdk/bounded/logo-dark?v=9cbf667f72).
+- [Context.dev](https://context.dev/) uses its [touch icon](https://www.context.dev/apple-touch-icon.png).

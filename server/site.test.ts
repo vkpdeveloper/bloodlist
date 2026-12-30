@@ -207,7 +207,7 @@ test("repository search keeps the query, offers a reset, and shows an empty resu
   assert.match(html, /<a [^>]*aria-label="Clear search"[^>]*href="\/submit"/);
 });
 
-test("all six sponsor spots open one dialog before leaving for X", async () => {
+test("sponsor cards use referral links and open slots share the contact dialog", async () => {
   const projects = Array.from({ length: 8 }, (_, i) => ({
     id: String(i + 1),
     pinned: i < 2,
@@ -226,8 +226,21 @@ test("all six sponsor spots open one dialog before leaving for X", async () => {
   );
   assert.equal(
     html.match(/commandfor="sponsor" command="show-modal"/g)?.length,
-    6,
+    3,
   );
+  for (const [name, icon, url] of [
+    ["InstaBox", "instabox", "https://go.instabox.sh/vaibhav-pathak"],
+    ["ComputeSDK", "computesdk", "https://computesdk.com/?ref=bloodlist"],
+    ["Context.dev", "context", "https://context.dev/?ref=bloodlist"],
+  ]) {
+    const link = groups[1]
+      .split("</a>")
+      .find((part) => part.includes('href="' + url + '"'));
+    assert.ok(link);
+    assert.ok(link.includes('src="/' + icon + '.png"') && link.endsWith(name));
+    assert.match(link, /rel="sponsored noopener noreferrer"/);
+    assert.ok(readFileSync("public/" + icon + ".png").length);
+  }
   assert.equal(html.match(/<dialog id="sponsor"/g)?.length, 1);
   assert.equal(html.match(/href="https:\/\/x.com\/vkpdeveloper"/g)?.length, 1);
   assert.match(html, /<dialog [^>]+>.*?Message on X.*?<\/dialog>/s);

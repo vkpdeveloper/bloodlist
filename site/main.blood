@@ -88,7 +88,10 @@ fn pagination(mut v: web.View<()>, page: Page) {
 
 fn document(page: Page) -> str {
     let more: Vec<web.Head.Tag> = []
-    if page.screen == "home" { more.push(web.Head.Tag.script("/ink.js")) }
+    if page.screen == "home" {
+        more.push(web.Head.Tag.script("/ink.js"))
+        more.push(web.Head.Tag.script("/sponsor.js"))
+    }
     if page.screen == "home" || page.screen == "repos" { more.push(web.Head.Tag.script("/search.js")) }
     let head = web.Head {
         more: move more
