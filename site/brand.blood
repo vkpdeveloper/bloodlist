@@ -37,7 +37,7 @@ fn masthead(mut v: web.View<()>, home: bool) {
     }
 }
 
-fn wordmark(mut v: web.View<()>) {
+fn drop_mark(mut v: web.View<()>) {
     v.el("svg", class: "drop", decorative: true) { v =>
         v.attr("viewBox", "0 0 70 100")
         v.attr("fill", "currentColor")
@@ -45,6 +45,10 @@ fn wordmark(mut v: web.View<()>) {
             v.attr("d", "M31 3Q35 -3 39 3L65 47A35 35 0 1 1 5 47Z")
         }
     }
+}
+
+fn wordmark(mut v: web.View<()>) {
+    drop_mark(mut v)
     v.text("Bloodlist")
 }
 

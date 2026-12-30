@@ -26,6 +26,8 @@ interface Repository {
   id: number;
   name: string;
   private: boolean;
+  language: string | null;
+  fork: boolean;
   description: string | null;
   homepage: string | null;
   owner: { login: string; id: number };
@@ -64,20 +66,84 @@ function metadata(repo: Repository): Project {
   };
 }
 
-export async function repositories(token: string, n: number) {
-  const params = new URLSearchParams({
-    visibility: "public",
-    sort: "pushed",
-    per_page: "50",
-    page: String(n),
-  });
-  const repos = await github<Repository[]>("/user/repos?" + params, token);
-  return {
-    projects: repos
-      .filter((r) => !r.private && r.permissions?.push)
-      .map(metadata),
-    more: repos.length === 50,
-  };
+type Candidate = Pick<
+  Repository,
+  "id" | "owner" | "name" | "language" | "fork"
+>;
+
+export interface RepoChoice {
+  id: string;
+  owner: string;
+  name: string;
+  blood: boolean;
+}
+
+export async function repositories(token: string) {
+  const eligible = new Map<number, Candidate>();
+  for (let page = 1; ; page++) {
+    const repos = await github<Repository[]>(
+      "/user/repos?visibility=public&sort=pushed&per_page=100&page=" + page,
+      token,
+    );
+    for (const repo of repos) {
+      if (!repo.private && repo.permissions?.push) eligible.set(repo.id, repo);
+    }
+    if (repos.length < 100) break;
+  }
+  return [...eligible.values()];
+}
+
+// GitHub often reports the host language for mixed projects. Search public
+// source by owner in batches instead of fetching a recursive tree for every repo.
+export async function bloodMatches(token: string, repos: Candidate[]) {
+  const owners = [...new Set(repos.map((repo) => repo.owner.login))];
+  const eligible = new Set(repos.map((repo) => repo.id));
+  const matches = new Set<number>();
+  const forkOwners = new Set(
+    repos.filter((repo) => repo.fork).map((repo) => repo.owner.login),
+  );
+
+  for (let start = 0; start < owners.length; start += 5) {
+    const batch = owners.slice(start, start + 5);
+    const scope = batch.map((owner) => "user:" + owner).join(" ");
+    const filters = ["extension:blood"];
+    if (batch.some((owner) => forkOwners.has(owner)))
+      filters.push("extension:blood fork:true");
+    for (const filter of filters) {
+      const q = encodeURIComponent(filter + " " + scope);
+      try {
+        const result = await github<{
+          items: { repository: { id: number } }[];
+        }>("/search/code?per_page=100&q=" + q, token);
+        for (const item of result.items)
+          if (eligible.has(item.repository.id)) matches.add(item.repository.id);
+      } catch (error) {
+        // Search has a separate rate limit. Keep the repository picker usable.
+        if (error instanceof GithubError && error.status === 401) throw error;
+        return matches;
+      }
+    }
+  }
+  return matches;
+}
+
+export function choicePage(
+  repos: Candidate[],
+  matches: Set<number>,
+  page: number,
+) {
+  const choices = repos.map(
+    (repo): RepoChoice => ({
+      id: String(repo.id),
+      owner: repo.owner.login,
+      name: repo.name,
+      blood: repo.language?.toLowerCase() === "blood" || matches.has(repo.id),
+    }),
+  );
+  // Sort before slicing so an older Blood project can move onto the first page.
+  choices.sort((a, b) => Number(b.blood) - Number(a.blood));
+  const end = page * 50;
+  return { choices: choices.slice(end - 50, end), more: choices.length > end };
 }
 
 export async function repository(token: string, id: string) {

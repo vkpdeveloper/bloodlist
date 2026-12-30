@@ -1,14 +1,20 @@
 namespace bloodlist
 
 fn choose(mut v: web.View<()>, page: Page) {
-    if page.projects.is_empty() {
+    if page.choices.is_empty() {
         v.p { v => v.text("No public repositories you can submit on this page.") }
     }
-    for i in 0..page.projects.len() {
-        let p = page.projects[i]
+    for i in 0..page.choices.len() {
+        let p = page.choices[i]
         v.link("/submit?repo=${p.id}", class: "repo") { v =>
-            glyph(mut v, "github")
-            v.span { v => v.text("${p.owner}/${p.name}") }
+            if p.blood {
+                v.span(class: "blood-repo", label: "Blood repository", title: "Blood repository") { v =>
+                    v.attr("role", "img")
+                    glyph(mut v, "github")
+                    drop_mark(mut v)
+                }
+            } else { glyph(mut v, "github") }
+            v.span(class: "repo-name") { v => v.text("${p.owner}/${p.name}") }
             v.text("→")
         }
     }

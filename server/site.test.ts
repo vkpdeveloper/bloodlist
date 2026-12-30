@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { website } from "./github.ts";
+import { choicePage, website } from "./github.ts";
 
 process.env.DATABASE_URL ??= "postgres://localhost/bloodlist";
 process.env.APP_URL ??= "http://localhost:3000";
@@ -103,4 +103,47 @@ test("icon uploads are decoded and re-encoded as WebP", async () => {
   const icon = await normalizeIcon(readFileSync("public/drop.png"));
   assert.ok(icon);
   assert.equal(Buffer.from(icon, "base64").toString("ascii", 8, 12), "WEBP");
+});
+
+test("mixed-language and native Blood repos sort first across pages and get a combined mark", async () => {
+  const repos = Array.from({ length: 52 }, (_, index) => ({
+    id: index + 1,
+    owner: { login: "alice", id: 1 },
+    name: "project-" + (index + 1),
+    language: index === 51 ? "Blood" : "TypeScript",
+    fork: false,
+  }));
+  const matches = new Set([51]);
+  const first = choicePage(repos, matches, 1);
+  const second = choicePage(repos, matches, 2);
+  assert.deepEqual(
+    first.choices.slice(0, 3).map((r) => r.id),
+    ["51", "52", "1"],
+  );
+  assert.deepEqual(
+    second.choices.map((r) => r.id),
+    ["49", "50"],
+  );
+  assert.ok(first.more && !second.more);
+  const html = await page("Choose a repository", {
+    screen: "repos",
+    choices: first.choices,
+  }).text();
+  assert.equal(html.match(/class="blood-repo"/g)?.length, 2);
+  assert.equal(html.match(/class="github"/g)?.length, 50);
+  assert.match(
+    html,
+    /class="blood-repo"[^>]*><svg class="github".*?<svg class="drop"/s,
+  );
+});
+
+test("all six sponsor spots open one dialog before leaving for X", async () => {
+  const html = await page("Directory", { screen: "home" }).text();
+  assert.equal(
+    html.match(/commandfor="sponsor" command="show-modal"/g)?.length,
+    6,
+  );
+  assert.equal(html.match(/<dialog id="sponsor"/g)?.length, 1);
+  assert.equal(html.match(/href="https:\/\/x.com\/vkpdeveloper"/g)?.length, 1);
+  assert.match(html, /<dialog [^>]+>.*?Message on X.*?<\/dialog>/s);
 });

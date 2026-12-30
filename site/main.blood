@@ -13,7 +13,16 @@ struct Project {
 }
 
 @derive(std.Json)
+struct RepoChoice {
+    id: str
+    owner: str
+    name: str
+    blood: bool
+}
+
+@derive(std.Json)
 struct Page {
+    choices: Vec<RepoChoice>
     title: str
     screen: str
     projects: Vec<Project>

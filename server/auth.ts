@@ -5,6 +5,7 @@ import { page } from "./pages.ts";
 interface Session {
   pending?: { state: string; verifier: string; expires: number };
   token?: string;
+  bloodIds?: number[];
 }
 
 export const origin = new URL(process.env.APP_URL!).origin;
@@ -97,6 +98,7 @@ export async function auth(request: Request, url: URL) {
     );
   }
   delete data.pending;
+  delete data.bloodIds;
   data.token = body.access_token;
   await data.save();
   return response;

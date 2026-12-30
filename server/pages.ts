@@ -1,4 +1,5 @@
 import { listProjects, type Project } from "./db.ts";
+import type { RepoChoice } from "./github.ts";
 import { render } from "./render.ts";
 
 export function page(
@@ -6,6 +7,7 @@ export function page(
   data: {
     screen?: string;
     projects?: Project[];
+    choices?: RepoChoice[];
     query?: string;
     popular?: boolean;
     previous?: string;
@@ -20,6 +22,7 @@ export function page(
       title,
       screen: "message",
       projects: [],
+      choices: [],
       query: "",
       popular: true,
       alternate: "",

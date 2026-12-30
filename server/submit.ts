@@ -1,6 +1,8 @@
 import { session, origin } from "./auth.ts";
 import {
   account,
+  bloodMatches,
+  choicePage,
   inspectProject,
   GithubError,
   repositories,
@@ -26,13 +28,36 @@ export async function submit(request: Request, url: URL) {
   try {
     if (request.method === "GET" && !url.searchParams.has("repo")) {
       const n = pageNumber(url.searchParams);
-      const { projects, more } = await repositories(token, n);
-      return page("Choose a repository", {
+      const repos = await repositories(token);
+      // Carry matches between pages so search throttling cannot reorder the list.
+      // The GitHub permission check above still runs on every request.
+      const cached = url.searchParams.has("page") ? data.bloodIds : undefined;
+      let matches: Set<number>;
+      if (cached) {
+        matches = new Set(cached);
+      } else {
+        const [found, listed] = await Promise.all([
+          bloodMatches(token, repos),
+          sql`select github_id from projects where github_id = any(${repos.map((r) => r.id)}::bigint[])`,
+        ]);
+        for (const row of listed) found.add(Number(row.github_id));
+        matches = found;
+      }
+      const { choices, more } = choicePage(repos, matches, n);
+      const response = page("Choose a repository", {
         screen: "repos",
-        projects,
+        choices,
         previous: n > 1 ? "/submit?page=" + (n - 1) : "",
         next: more ? "/submit?page=" + (n + 1) : "",
       });
+      if (!cached && more) {
+        // Bound the sealed cookie even for large organizations.
+        data.bloodIds = matches.size <= 100 ? [...matches] : undefined;
+        await data.save();
+        for (const cookie of login.headers.getSetCookie())
+          response.headers.append("Set-Cookie", cookie);
+      }
+      return response;
     }
     if (Number(request.headers.get("content-length")) > maxBytes + 65536)
       return page(

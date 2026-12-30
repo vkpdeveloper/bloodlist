@@ -467,10 +467,32 @@ header .wordmark {
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
-.repo svg {
+.repo .github {
+  width: 22px;
+  height: 22px;
   color: var(--muted);
 }
-.repo span,
+.blood-repo {
+  position: relative;
+  display: flex;
+}
+.blood-repo .github {
+  color: var(--paper);
+}
+.blood-repo .drop {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  margin: 0;
+  width: 12px;
+  height: 17px;
+  color: var(--red);
+  stroke: #090909;
+  stroke-width: 18;
+  paint-order: stroke;
+  overflow: visible;
+}
+.repo-name,
 .selected span {
   flex: 1;
   min-width: 0;
@@ -700,4 +722,139 @@ header .wordmark {
   .author {
     font-size: 11px;
   }
+}
+
+.sponsors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 36px;
+}
+.sponsor-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: inherit;
+}
+.sponsor-slots button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 92px;
+  border: 1px dashed #3c3234;
+  color: var(--muted);
+  font-size: 13px;
+  background: #100e0fcc;
+}
+.sponsor-slots svg {
+  color: var(--link);
+}
+.sponsor-slots button:is(:hover, :focus-visible) {
+  background: #201215;
+  border-color: var(--red);
+  color: var(--paper);
+}
+@media (min-width: 1200px) {
+  body:has(.sponsors) {
+    --slot-width: clamp(114px, 10vw, 178px);
+    --slot-gap: clamp(20px, 2vw, 40px);
+    width: min(
+      1140px,
+      calc(100% - 2 * (var(--slot-width) + var(--slot-gap) + 22px))
+    );
+  }
+  .directory {
+    position: relative;
+    min-height: calc(3 * var(--slot-width) * 0.78 + 36px);
+  }
+  .sponsors {
+    display: contents;
+  }
+  .sponsor-slots {
+    position: absolute;
+    top: 0;
+    width: var(--slot-width);
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .sponsor-slots:first-child {
+    right: calc(100% + var(--slot-gap));
+  }
+  .sponsor-slots:last-child {
+    left: calc(100% + var(--slot-gap));
+  }
+  .sponsor-slots button {
+    min-height: calc(var(--slot-width) * 0.78);
+  }
+}
+@media (max-width: 740px) {
+  .sponsors {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .sponsor-slots button {
+    min-height: 76px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+
+#sponsor {
+  width: min(445px, calc(100% - 36px));
+  padding: clamp(22px, 5vw, 32px);
+  color: var(--paper);
+  background: linear-gradient(125deg, #211417, #121111 70%);
+  border: 1px solid #413032;
+}
+#sponsor::backdrop {
+  background: #000b;
+}
+#sponsor form button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  font-size: 24px;
+  line-height: 1;
+}
+#sponsor h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font:
+    400 clamp(20px, 5vw, 26px)/1.2 Condensed,
+    monospace;
+  text-transform: uppercase;
+  margin-right: 24px;
+}
+#sponsor .drop {
+  color: var(--red);
+  margin: 0;
+}
+#sponsor p {
+  margin: 20px 0 26px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #ccc3c3;
+}
+#sponsor p span {
+  color: var(--paper);
+  white-space: nowrap;
+}
+#sponsor .primary {
+  background: var(--red);
+  font-weight: 700;
+  color: #080808;
+}
+#sponsor .primary:hover {
+  background: var(--link);
+}
+#sponsor .primary svg {
+  color: inherit;
+  width: 16px;
+}
+html:has(dialog:modal) {
+  overflow: hidden;
 }

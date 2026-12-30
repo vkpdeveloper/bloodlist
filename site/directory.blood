@@ -66,9 +66,7 @@ fn controls(mut v: web.View<()>, page: Page) {
     }
 }
 
-fn directory(mut v: web.View<()>, page: Page) {
-    hero(mut v)
-    controls(mut v, page)
+fn results(mut v: web.View<()>, page: Page) {
     if !page.projects.is_empty() && page.projects[0].pinned {
         v.section(class: "pinned", label: "Pinned projects") { v =>
             for i in 0..page.projects.len() {
@@ -86,4 +84,59 @@ fn directory(mut v: web.View<()>, page: Page) {
         }
     }
     pagination(mut v, page)
+}
+
+fn sponsor_slots(mut v: web.View<()>) {
+    v.div(class: "sponsor-slots") { v =>
+        for _ in 0..3 {
+            v.el("button") { v =>
+                v.attr("type", "button")
+                v.attr("commandfor", "sponsor")
+                v.attr("command", "show-modal")
+                v.attr("aria-haspopup", "dialog")
+                glyph(mut v, "plus")
+                v.text("Sponsor")
+            }
+        }
+    }
+}
+
+fn sponsor_dialog(mut v: web.View<()>) {
+    v.el("dialog", id: "sponsor") { v =>
+        v.attr("aria-labelledby", "sponsor-title")
+        v.attr("aria-describedby", "sponsor-info")
+        v.attr("closedby", "any")
+        v.el("form") { v =>
+            v.attr("method", "dialog")
+            v.el("button", label: "Close") { v => v.text("×") }
+        }
+        v.h2(id: "sponsor-title") { v =>
+            drop_mark(mut v)
+            v.text("Sponsor Bloodlist")
+        }
+        v.p(id: "sponsor-info") { v =>
+            v.text("DM ")
+            v.span { v => v.text("@vkpdeveloper") }
+            v.text(" on X with your project link to ask about pricing and availability.")
+        }
+        v.link("https://x.com/vkpdeveloper", class: "primary") { v =>
+            v.attr("target", "_blank")
+            v.attr("rel", "noopener noreferrer")
+            v.text("Message on X")
+            glyph(mut v, "arrow")
+        }
+    }
+}
+
+fn directory(mut v: web.View<()>, page: Page) {
+    hero(mut v)
+    controls(mut v, page)
+    v.div(class: "directory") { v =>
+        v.div(class: "results") { v => results(mut v, page) }
+        v.aside(class: "sponsors", label: "Sponsorships") { v =>
+            sponsor_slots(mut v)
+            sponsor_slots(mut v)
+        }
+    }
+    sponsor_dialog(mut v)
 }
