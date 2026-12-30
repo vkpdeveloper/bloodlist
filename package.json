@@ -3,14 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:site": "cd site && blood build bloodlist.render -o ../server/site.wasm --emit cdylib --target wasm32-unknown-unknown --opt z --lto full",
+    "build:site": "export PATH=\"$PWD/.tools:$PATH\" && cd site && blood check && blood lint && blood build bloodlist.render -o ../server/site.wasm --emit cdylib --target wasm32-unknown-unknown --opt z --lto full && chmod 644 ../server/site.wasm",
     "check": "tsc --noEmit",
     "test": "bun test",
     "dev": "bun --hot dev.js"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "typescript": "7.1.2"
+    "typescript": "6.0.3"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

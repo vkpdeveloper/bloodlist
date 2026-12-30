@@ -5,3 +5,4 @@ target/
 .blood/
 .vercel/
 .DS_Store
+.tools/

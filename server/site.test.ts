@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { website } from "./github.ts";
+
+process.env.DATABASE_URL ??= "postgres://localhost/bloodlist";
+process.env.APP_URL ??= "http://localhost:3000";
+process.env.SESSION_SECRET ??=
+  "a local test secret that is at least 32 characters";
+process.env.GITHUB_CLIENT_ID ??= "test-client";
+const { default: app } = await import("../api/index.ts");
+const { page } = await import("./pages.ts");
+const { normalizeIcon } = await import("./icons.ts");
+
+test("Blood escapes project text and search input, including output larger than the initial buffer", async () => {
+  const project = {
+    id: "1",
+    owner: "alice",
+    name: "example",
+    description: "<script>".repeat(30),
+    website: "https://example.org/",
+    icon: "/icons/1",
+    stars: "3",
+  };
+  const html = await page("Directory", {
+    screen: "home",
+    projects: Array(50).fill(project),
+    query: '"><script>',
+  }).text();
+  assert.ok(html.length > 65536);
+  assert.equal(html.match(/<article>/g)?.length, 50);
+  assert.ok(!html.includes("<script>"));
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("a rejected OAuth state cannot establish a session", async () => {
+  const response = await app.fetch(new Request("http://localhost/auth/login"));
+  const cookie = response.headers.get("set-cookie")!.split(";")[0];
+  const location = new URL(response.headers.get("location")!);
+  assert.equal(location.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(location.searchParams.has("scope"), false);
+  const callback = await app.fetch(
+    new Request("http://localhost/auth/callback?state=wrong&code=test", {
+      headers: { cookie },
+    }),
+  );
+  assert.equal(callback.status, 400);
+  assert.equal(callback.headers.has("set-cookie"), false);
+});
+
+test("submission requires both a same-origin POST and a session", async () => {
+  for (const [origin, status] of [
+    ["https://example.org", 403],
+    [new URL(process.env.APP_URL!).origin, 401],
+  ] as const) {
+    const response = await app.fetch(
+      new Request("http://localhost/submit", {
+        method: "POST",
+        headers: { origin },
+      }),
+    );
+    assert.equal(response.status, status);
+  }
+});
+
+test("only HTTP and HTTPS links without credentials are accepted", () => {
+  for (const link of [
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "//example.org",
+    "https://a:b@example.org",
+  ])
+    assert.equal(website(link), "");
+  assert.equal(website("https://example.org"), "https://example.org/");
+});
+
+test("icon uploads are decoded and re-encoded as WebP", async () => {
+  assert.equal(await normalizeIcon(Buffer.from("<svg/>")), null);
+  assert.equal(await normalizeIcon(Buffer.from([255, 216, 255])), null);
+  const icon = await normalizeIcon(readFileSync("public/drop.png"));
+  assert.ok(icon);
+  assert.equal(Buffer.from(icon, "base64").toString("ascii", 8, 12), "WEBP");
+});
