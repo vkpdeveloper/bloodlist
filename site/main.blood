@@ -23,6 +23,10 @@ struct RepoChoice {
 @derive(std.Json)
 struct Page {
     choices: Vec<RepoChoice>
+    extraChoices: Vec<RepoChoice>
+    extraProjects: Vec<Project>
+    positions: str
+    limit: str
     title: str
     screen: str
     projects: Vec<Project>
@@ -83,6 +87,7 @@ fn pagination(mut v: web.View<()>, page: Page) {
 fn document(page: Page) -> str {
     let more: Vec<web.Head.Tag> = []
     if page.screen == "home" { more.push(web.Head.Tag.script("/ink.js")) }
+    if page.screen == "home" || page.screen == "repos" { more.push(web.Head.Tag.script("/search.js")) }
     let head = web.Head {
         more: move more
         title: page.title

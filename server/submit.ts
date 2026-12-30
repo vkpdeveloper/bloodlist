@@ -47,7 +47,13 @@ export async function submit(request: Request, url: URL) {
         for (const row of listed) found.add(Number(row.github_id));
         matches = found;
       }
-      const { choices, more } = choicePage(repos, matches, n, query);
+      const {
+        choices,
+        more,
+        extra: extraChoices,
+        positions,
+        limit,
+      } = choicePage(repos, matches, n, query);
       function pageUrl(number: number) {
         const params = new URLSearchParams({ page: String(number) });
         if (query) params.set("q", query);
@@ -56,6 +62,9 @@ export async function submit(request: Request, url: URL) {
       const response = page("Choose a repository", {
         screen: "repos",
         choices,
+        extraChoices,
+        positions,
+        limit,
         query,
         previous: n > 1 ? pageUrl(n - 1) : "",
         next: more ? pageUrl(n + 1) : "",

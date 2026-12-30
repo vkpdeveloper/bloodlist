@@ -40,6 +40,8 @@ fn search(mut v: web.View<()>, page: Page) {
     v.el("form", class: "find") { v =>
         v.attr("action", action)
         v.attr("role", "search")
+        v.attr("data-limit", page.limit)
+        v.attr("data-positions", page.positions)
         v.el("button", label: "Search") { v => glyph(mut v, "search") }
         let label = if repos { "Search repositories" } else { "Search projects" }
         v.el("input", label: label) { v =>
@@ -143,6 +145,9 @@ fn sponsor_dialog(mut v: web.View<()>) {
 fn directory(mut v: web.View<()>, page: Page) {
     hero(mut v)
     controls(mut v, page)
-    v.div(class: "directory") { v => results(mut v, page) }
+    v.div(class: "directory", id: "results") { v => results(mut v, page) }
+    v.el("template", id: "more-results") { v =>
+        for i in 0..page.extraProjects.len() { project(mut v, page.extraProjects[i]) }
+    }
     sponsor_dialog(mut v)
 }

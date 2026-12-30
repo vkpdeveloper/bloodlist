@@ -1,3 +1,4 @@
+import { searchPage } from "./search.ts";
 import type { Project } from "./db.ts";
 
 export class GithubError extends Error {
@@ -134,24 +135,23 @@ export function choicePage(
   query = "",
 ) {
   const needle = query.toLowerCase();
-  const choices = repos
-    .filter(
-      (repo) =>
-        !needle ||
-        (repo.owner.login + "/" + repo.name).toLowerCase().includes(needle),
-    )
-    .map(
-      (repo): RepoChoice => ({
-        id: String(repo.id),
-        owner: repo.owner.login,
-        name: repo.name,
-        blood: repo.language?.toLowerCase() === "blood" || matches.has(repo.id),
-      }),
-    );
+  const choices = repos.map(
+    (repo): RepoChoice => ({
+      id: String(repo.id),
+      owner: repo.owner.login,
+      name: repo.name,
+      blood: repo.language?.toLowerCase() === "blood" || matches.has(repo.id),
+    }),
+  );
   // Sort before slicing so an older Blood project can move onto the first page.
   choices.sort((a, b) => Number(b.blood) - Number(a.blood));
-  const end = page * 50;
-  return { choices: choices.slice(end - 50, end), more: choices.length > end };
+  const { items, ...rest } = searchPage(
+    choices,
+    page,
+    50,
+    (r) => !needle || (r.owner + "/" + r.name).toLowerCase().includes(needle),
+  );
+  return { choices: items, ...rest };
 }
 
 export async function repository(token: string, id: string) {

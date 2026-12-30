@@ -2,26 +2,32 @@ namespace bloodlist
 
 fn choose(mut v: web.View<()>, page: Page) {
     search(mut v, page)
-    if page.choices.is_empty() && !page.query.is_empty() {
-        v.p { v => v.text("No repositories match your search.") }
-    } else if page.choices.is_empty() {
-        v.p { v => v.text("No public repositories you can submit on this page.") }
-    }
-    for i in 0..page.choices.len() {
-        let p = page.choices[i]
-        v.link("/submit?repo=${p.id}", class: "repo") { v =>
-            if p.blood {
-                v.span(class: "blood-repo", label: "Blood repository", title: "Blood repository") { v =>
-                    v.attr("role", "img")
-                    glyph(mut v, "github")
-                    drop_mark(mut v)
-                }
-            } else { glyph(mut v, "github") }
-            v.span(class: "repo-name") { v => v.text("${p.owner}/${p.name}") }
-            v.text("→")
+    v.div(id: "results") { v =>
+        if page.choices.is_empty() && !page.query.is_empty() {
+            v.p { v => v.text("No repositories match your search.") }
+        } else if page.choices.is_empty() {
+            v.p { v => v.text("No public repositories you can submit on this page.") }
         }
+        for i in 0..page.choices.len() { choice(mut v, page.choices[i]) }
+        pagination(mut v, page)
     }
-    pagination(mut v, page)
+    v.el("template", id: "more-results") { v =>
+        for i in 0..page.extraChoices.len() { choice(mut v, page.extraChoices[i]) }
+    }
+}
+
+fn choice(mut v: web.View<()>, p: RepoChoice) {
+    v.link("/submit?repo=${p.id}", class: "repo") { v =>
+        if p.blood {
+            v.span(class: "blood-repo", label: "Blood repository", title: "Blood repository") { v =>
+                v.attr("role", "img")
+                glyph(mut v, "github")
+                drop_mark(mut v)
+            }
+        } else { glyph(mut v, "github") }
+        v.span(class: "repo-name") { v => v.text("${p.owner}/${p.name}") }
+        v.text("→")
+    }
 }
 
 fn editor(mut v: web.View<()>, p: Project) {

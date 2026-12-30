@@ -1,5 +1,6 @@
 import { listProjects, type Project } from "./db.ts";
 import type { RepoChoice } from "./github.ts";
+import { searchPage } from "./search.ts";
 import { render } from "./render.ts";
 
 export function page(
@@ -8,6 +9,10 @@ export function page(
     screen?: string;
     projects?: Project[];
     choices?: RepoChoice[];
+    extraProjects?: Project[];
+    extraChoices?: RepoChoice[];
+    positions?: string;
+    limit?: string;
     query?: string;
     popular?: boolean;
     previous?: string;
@@ -23,6 +28,10 @@ export function page(
       screen: "message",
       projects: [],
       choices: [],
+      extraProjects: [],
+      extraChoices: [],
+      positions: "",
+      limit: "",
       query: "",
       popular: true,
       alternate: "",
@@ -49,7 +58,24 @@ export async function directory(params: URLSearchParams) {
   const query = (params.get("q") || "").trim().slice(0, 100);
   const popular = params.get("sort") !== "new";
   const number = pageNumber(params);
-  const { projects, more } = await listProjects(query, popular, number);
+  const all = await listProjects(popular);
+  const needle = query.toLowerCase();
+  const {
+    items: projects,
+    extra: extraProjects,
+    more,
+    positions,
+    limit,
+  } = searchPage(
+    all,
+    number,
+    24,
+    (p) =>
+      !needle ||
+      (p.owner + "/" + p.name + " " + p.description)
+        .toLowerCase()
+        .includes(needle),
+  );
   function url(n: number, stars = popular) {
     const p = new URLSearchParams();
     if (query) p.set("q", query);
@@ -60,6 +86,9 @@ export async function directory(params: URLSearchParams) {
   return page("Bloodlist | Projects built with Blood", {
     screen: "home",
     projects,
+    extraProjects,
+    positions,
+    limit,
     query,
     popular,
     alternate: url(1, !popular),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { searchPage } from "./search.ts";
 import { choicePage, website } from "./github.ts";
 
 process.env.DATABASE_URL ??= "postgres://localhost/bloodlist";
@@ -141,6 +142,54 @@ test("mixed-language and native Blood repos sort first across pages and get a co
     html,
     /class="blood-repo"[^>]*><svg class="github".*?<svg class="drop"/s,
   );
+});
+
+test("live search can restore the complete sorted list from a filtered page", async () => {
+  const rows = [
+    "alpha",
+    "second",
+    "third",
+    "atlas",
+    "omega",
+    "delta",
+    "last",
+    "beta",
+  ];
+  const { items, extra, positions, limit, more } = searchPage(
+    rows,
+    2,
+    2,
+    (name) => name.includes("a"),
+  );
+  assert.deepEqual(items, ["omega", "delta"]);
+  assert.equal(more, true);
+  assert.equal(limit, "2");
+  const restored = [...extra];
+  positions
+    .split(",")
+    .forEach((index, i) => restored.splice(Number(index), 0, items[i]));
+  assert.deepEqual(restored, rows);
+
+  const choices = rows.map((name, i) => ({
+    id: String(i + 1),
+    owner: "alice",
+    name,
+    blood: false,
+  }));
+  const html = await page("Choose a repository", {
+    screen: "repos",
+    choices: choices.slice(4, 6),
+    extraChoices: choices.filter((r) => extra.includes(r.name)),
+    positions,
+    limit,
+    query: "a",
+  }).text();
+  const [visible, template] = html.split('<template id="more-results">');
+  assert.match(visible, /src="\/search.js"/);
+  assert.match(visible, /data-positions="4,5"/);
+  assert.doesNotMatch(visible, /alice\/alpha/);
+  assert.match(template, /alice\/alpha/);
+  assert.doesNotMatch(template, /alice\/omega/);
 });
 
 test("repository search keeps the query, offers a reset, and shows an empty result", async () => {
