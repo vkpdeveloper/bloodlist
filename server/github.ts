@@ -131,15 +131,23 @@ export function choicePage(
   repos: Candidate[],
   matches: Set<number>,
   page: number,
+  query = "",
 ) {
-  const choices = repos.map(
-    (repo): RepoChoice => ({
-      id: String(repo.id),
-      owner: repo.owner.login,
-      name: repo.name,
-      blood: repo.language?.toLowerCase() === "blood" || matches.has(repo.id),
-    }),
-  );
+  const needle = query.toLowerCase();
+  const choices = repos
+    .filter(
+      (repo) =>
+        !needle ||
+        (repo.owner.login + "/" + repo.name).toLowerCase().includes(needle),
+    )
+    .map(
+      (repo): RepoChoice => ({
+        id: String(repo.id),
+        owner: repo.owner.login,
+        name: repo.name,
+        blood: repo.language?.toLowerCase() === "blood" || matches.has(repo.id),
+      }),
+    );
   // Sort before slicing so an older Blood project can move onto the first page.
   choices.sort((a, b) => Number(b.blood) - Number(a.blood));
   const end = page * 50;

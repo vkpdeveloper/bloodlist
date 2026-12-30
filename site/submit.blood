@@ -1,7 +1,10 @@
 namespace bloodlist
 
 fn choose(mut v: web.View<()>, page: Page) {
-    if page.choices.is_empty() {
+    search(mut v, page)
+    if page.choices.is_empty() && !page.query.is_empty() {
+        v.p { v => v.text("No repositories match your search.") }
+    } else if page.choices.is_empty() {
         v.p { v => v.text("No public repositories you can submit on this page.") }
     }
     for i in 0..page.choices.len() {

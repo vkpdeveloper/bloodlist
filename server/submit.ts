@@ -28,10 +28,14 @@ export async function submit(request: Request, url: URL) {
   try {
     if (request.method === "GET" && !url.searchParams.has("repo")) {
       const n = pageNumber(url.searchParams);
+      const query = (url.searchParams.get("q") || "").trim().slice(0, 140);
       const repos = await repositories(token);
       // Carry matches between pages so search throttling cannot reorder the list.
       // The GitHub permission check above still runs on every request.
-      const cached = url.searchParams.has("page") ? data.bloodIds : undefined;
+      const cached =
+        url.searchParams.has("page") || url.searchParams.has("q")
+          ? data.bloodIds
+          : undefined;
       let matches: Set<number>;
       if (cached) {
         matches = new Set(cached);
@@ -43,14 +47,20 @@ export async function submit(request: Request, url: URL) {
         for (const row of listed) found.add(Number(row.github_id));
         matches = found;
       }
-      const { choices, more } = choicePage(repos, matches, n);
+      const { choices, more } = choicePage(repos, matches, n, query);
+      function pageUrl(number: number) {
+        const params = new URLSearchParams({ page: String(number) });
+        if (query) params.set("q", query);
+        return "/submit?" + params;
+      }
       const response = page("Choose a repository", {
         screen: "repos",
         choices,
-        previous: n > 1 ? "/submit?page=" + (n - 1) : "",
-        next: more ? "/submit?page=" + (n + 1) : "",
+        query,
+        previous: n > 1 ? pageUrl(n - 1) : "",
+        next: more ? pageUrl(n + 1) : "",
       });
-      if (!cached && more) {
+      if (!cached) {
         // Bound the sealed cookie even for large organizations.
         data.bloodIds = matches.size <= 100 ? [...matches] : undefined;
         await data.save();

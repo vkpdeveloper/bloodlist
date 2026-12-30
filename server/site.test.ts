@@ -125,6 +125,12 @@ test("mixed-language and native Blood repos sort first across pages and get a co
     ["49", "50"],
   );
   assert.ok(first.more && !second.more);
+  const filtered = choicePage(repos, matches, 1, "ALICE/PROJECT-5");
+  assert.deepEqual(
+    filtered.choices.map((r) => r.id),
+    ["51", "52", "5", "50"],
+  );
+  assert.equal(filtered.more, false);
   const html = await page("Choose a repository", {
     screen: "repos",
     choices: first.choices,
@@ -137,8 +143,37 @@ test("mixed-language and native Blood repos sort first across pages and get a co
   );
 });
 
+test("repository search keeps the query, offers a reset, and shows an empty result", async () => {
+  const html = await page("Choose a repository", {
+    screen: "repos",
+    query: "missing-repo",
+  }).text();
+  assert.match(html, /<form [^>]*action="\/submit"[^>]*role="search"/);
+  assert.match(
+    html,
+    /<input [^>]*type="search"[^>]*name="q"[^>]*value="missing-repo"/,
+  );
+  assert.match(html, /No repositories match your search/);
+  assert.match(html, /<a [^>]*aria-label="Clear search"[^>]*href="\/submit"/);
+});
+
 test("all six sponsor spots open one dialog before leaving for X", async () => {
-  const html = await page("Directory", { screen: "home" }).text();
+  const projects = Array.from({ length: 8 }, (_, i) => ({
+    id: String(i + 1),
+    pinned: i < 2,
+    owner: "alice",
+    name: "project-" + i,
+    description: "A project",
+    website: "",
+    stars: "0",
+    icon: "/favicon.png",
+  }));
+  const html = await page("Directory", { screen: "home", projects }).text();
+  const groups = html.split('<aside class="sponsor-slots"');
+  assert.deepEqual(
+    groups.map((section) => section.match(/<article>/g)?.length),
+    [2, 5, 1],
+  );
   assert.equal(
     html.match(/commandfor="sponsor" command="show-modal"/g)?.length,
     6,

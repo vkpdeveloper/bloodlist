@@ -33,6 +33,32 @@ fn project(mut v: web.View<()>, p: Project) {
     }
 }
 
+fn search(mut v: web.View<()>, page: Page) {
+    let repos = page.screen == "repos"
+    let action = if repos { "/submit" } else { "/#projects" }
+    let newest = !repos && !page.popular
+    v.el("form", class: "find") { v =>
+        v.attr("action", action)
+        v.attr("role", "search")
+        v.el("button", label: "Search") { v => glyph(mut v, "search") }
+        let label = if repos { "Search repositories" } else { "Search projects" }
+        v.el("input", label: label) { v =>
+            v.attr("type", "search")
+            v.attr("name", "q")
+            v.attr("placeholder", if repos { "search repositories" } else { "search projects" })
+            v.attr("maxlength", if repos { "140" } else { "100" })
+            v.attr("value", page.query)
+        }
+        if newest {
+            v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "sort"); v.attr("value", "new") }
+        }
+        if !page.query.is_empty() {
+            let clear = if newest { "/?sort=new#projects" } else { action }
+            v.link(clear, label: "Clear search") { v => v.text("×") }
+        }
+    }
+}
+
 fn controls(mut v: web.View<()>, page: Page) {
     v.div(class: "tools", id: "projects") { v =>
         v.nav(class: "sort", label: "Sort projects") { v =>
@@ -44,25 +70,7 @@ fn controls(mut v: web.View<()>, page: Page) {
                 v.span { v => v.text("Newest") }
             }
         }
-        v.el("form", class: "find") { v =>
-            v.attr("action", "/#projects")
-            v.attr("role", "search")
-            v.el("button", label: "Search") { v => glyph(mut v, "search") }
-            v.el("input", label: "Search projects") { v =>
-                v.attr("type", "search")
-                v.attr("name", "q")
-                v.attr("placeholder", "search projects")
-                v.attr("maxlength", "100")
-                v.attr("value", page.query)
-            }
-            if !page.popular {
-                v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "sort"); v.attr("value", "new") }
-            }
-            if !page.query.is_empty() {
-                let clear = if page.popular { "/#projects" } else { "/?sort=new#projects" }
-                v.link(clear, label: "Clear search") { v => v.text("×") }
-            }
-        }
+        search(mut v, page)
     }
 }
 
@@ -74,9 +82,13 @@ fn results(mut v: web.View<()>, page: Page) {
             }
         }
     }
+    // On narrow screens the two side columns become rows within the list.
     for i in 0..page.projects.len() {
+        if i == 2 || i == 7 { sponsor_slots(mut v) }
         if !page.projects[i].pinned { project(mut v, page.projects[i]) }
     }
+    if page.projects.len() <= 2 { sponsor_slots(mut v) }
+    if page.projects.len() <= 7 { sponsor_slots(mut v) }
     if page.projects.is_empty() {
         v.div(class: "empty") { v =>
             v.p { v => v.text("No projects found.") }
@@ -87,7 +99,7 @@ fn results(mut v: web.View<()>, page: Page) {
 }
 
 fn sponsor_slots(mut v: web.View<()>) {
-    v.div(class: "sponsor-slots") { v =>
+    v.aside(class: "sponsor-slots", label: "Sponsorships") { v =>
         for _ in 0..3 {
             v.el("button") { v =>
                 v.attr("type", "button")
@@ -131,12 +143,6 @@ fn sponsor_dialog(mut v: web.View<()>) {
 fn directory(mut v: web.View<()>, page: Page) {
     hero(mut v)
     controls(mut v, page)
-    v.div(class: "directory") { v =>
-        v.div(class: "results") { v => results(mut v, page) }
-        v.aside(class: "sponsors", label: "Sponsorships") { v =>
-            sponsor_slots(mut v)
-            sponsor_slots(mut v)
-        }
-    }
+    v.div(class: "directory") { v => results(mut v, page) }
     sponsor_dialog(mut v)
 }
