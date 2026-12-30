@@ -1,0 +1,14 @@
+{
+  "name": "bloodlist",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:site": "cd site && blood build bloodlist.render -o ../server/site.wasm --emit cdylib --target wasm32-unknown-unknown --opt z --lto full",
+    "check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}

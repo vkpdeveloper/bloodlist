@@ -1,0 +1,11 @@
+namespace bloodlist
+
+@export("render")
+pub fn render(input: [u8], mut out: [u8]) -> u32 {
+    let title = std.text.from_utf8_lossy(input)
+    let html = web.page(web.Head { title: title }) { v =>
+        v.el("h1") { v => v.text(title) }
+    }
+    if out.len() >= html.len() { let _ = std.slice.copy_bytes(mut out, html) }
+    html.len().to_u32()
+}
