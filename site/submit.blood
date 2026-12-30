@@ -46,6 +46,15 @@ fn editor(mut v: web.View<()>, p: Project) {
                 v.attr("value", p.website)
             }
         }
+        v.label { v =>
+            v.text("Custom icon (optional)")
+            v.el("input") { v =>
+                v.attr("type", "file")
+                v.attr("name", "icon")
+                v.attr("accept", "image/png,image/jpeg,image/webp")
+            }
+            v.span(class: "hint") { v => v.text("We’ll look for an icon automatically. You can upload a PNG, JPEG or WebP up to 1 MB.") }
+        }
         v.el("button", class: "primary") { v => v.text("Submit project") }
     }
 }

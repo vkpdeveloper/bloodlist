@@ -94,3 +94,48 @@ export async function repository(token: string, id: string) {
 export function account(token: string) {
   return github<{ id: number }>("/user", token);
 }
+
+interface FileEntry {
+  path: string;
+  size: number;
+}
+
+export async function inspectProject(
+  token: string,
+  project: Project,
+  branch: string,
+) {
+  const repo = project.owner + "/" + project.name;
+  const { tree, sha, truncated } = await github<{
+    tree: FileEntry[];
+    sha: string;
+    truncated: boolean;
+  }>(
+    "/repos/" +
+      repo +
+      "/git/trees/" +
+      encodeURIComponent(branch) +
+      "?recursive=1",
+    token,
+  );
+  const image = tree
+    .filter(
+      (file) =>
+        file.size <= 1048576 &&
+        /(^|\/)(apple-touch-icon|appicon|icon|logo|favicon)(-\d+)?\.(png|jpe?g|webp)$/i.test(
+          file.path,
+        ),
+    )
+    .sort((a, b) => a.path.length - b.path.length)[0];
+  return {
+    blood: truncated || tree.some((file) => file.path.endsWith(".blood")),
+    icon: image
+      ? "https://raw.githubusercontent.com/" +
+        repo +
+        "/" +
+        sha +
+        "/" +
+        image.path.split("/").map(encodeURIComponent).join("/")
+      : undefined,
+  };
+}

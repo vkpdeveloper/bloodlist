@@ -553,3 +553,22 @@ footer {
 .editor .primary {
   justify-self: start;
 }
+.editor label {
+  min-width: 0;
+}
+.editor input[type="file"] {
+  font-size: 14px;
+}
+.editor input::file-selector-button {
+  color: var(--paper);
+  background: #372e30;
+  border: 0;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.hint {
+  font-size: 13px;
+  color: var(--soft);
+}

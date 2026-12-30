@@ -1,4 +1,5 @@
 import { auth, origin } from "../server/auth.ts";
+import { serveIcon } from "../server/icons.ts";
 import { submit } from "../server/submit.ts";
 import { directory, page } from "../server/pages.ts";
 
@@ -13,6 +14,8 @@ export default {
       if (url.pathname.startsWith("/auth/")) return await auth(request, url);
       if (url.pathname === "/submit" && request.method !== "HEAD")
         return await submit(request, url);
+      const icon = url.pathname.match(/^\/icons\/(\d{1,15})$/);
+      if (icon) return await serveIcon(icon[1]);
       if (url.pathname === "/") return await directory(url.searchParams);
       return page(
         "Page not found",
