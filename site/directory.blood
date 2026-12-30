@@ -1,0 +1,89 @@
+namespace bloodlist
+
+fn project(mut v: web.View<()>, p: Project) {
+    let repo = "https://github.com/${p.owner}/${p.name}"
+    let count = "${p.stars} GitHub stars"
+    let visit = "Visit ${p.name}"
+    let code = "${p.name} on GitHub"
+    v.el("article") { v =>
+        image(mut v, p.icon, "avatar")
+        v.div(class: "identity") { v =>
+            v.h2 { v =>
+                v.link(repo) { v => v.text(p.name) }
+                if p.pinned {
+                    v.span(title: "Pinned", label: "Pinned") { v => glyph(mut v, "pin") }
+                }
+            }
+            v.link("https://github.com/${p.owner}", class: "author") { v => v.text("@${p.owner}") }
+        }
+        v.p { v => v.text(p.description) }
+        v.span(class: "stars", label: count, title: "GitHub stars") { v =>
+            glyph(mut v, "star")
+            v.text(p.stars)
+        }
+        v.div(class: "links") { v =>
+            v.link(repo, label: code, title: "GitHub") { v => glyph(mut v, "github") }
+            if !p.website.is_empty() {
+                v.link(p.website, label: visit, title: "Website") { v =>
+                    v.attr("rel", "ugc nofollow noreferrer")
+                    glyph(mut v, "arrow")
+                }
+            }
+        }
+    }
+}
+
+fn controls(mut v: web.View<()>, page: Page) {
+    v.div(class: "tools", id: "projects") { v =>
+        v.nav(class: "sort", label: "Sort projects") { v =>
+            if page.popular {
+                v.span { v => v.text("Most stars") }
+                v.link(page.alternate) { v => v.text("Newest") }
+            } else {
+                v.link(page.alternate) { v => v.text("Most stars") }
+                v.span { v => v.text("Newest") }
+            }
+        }
+        v.el("form", class: "find") { v =>
+            v.attr("action", "/#projects")
+            v.attr("role", "search")
+            v.el("button", label: "Search") { v => glyph(mut v, "search") }
+            v.el("input", label: "Search projects") { v =>
+                v.attr("type", "search")
+                v.attr("name", "q")
+                v.attr("placeholder", "search projects")
+                v.attr("maxlength", "100")
+                v.attr("value", page.query)
+            }
+            if !page.popular {
+                v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "sort"); v.attr("value", "new") }
+            }
+            if !page.query.is_empty() {
+                let clear = if page.popular { "/#projects" } else { "/?sort=new#projects" }
+                v.link(clear, label: "Clear search") { v => v.text("×") }
+            }
+        }
+    }
+}
+
+fn directory(mut v: web.View<()>, page: Page) {
+    hero(mut v)
+    controls(mut v, page)
+    if !page.projects.is_empty() && page.projects[0].pinned {
+        v.section(class: "pinned", label: "Pinned projects") { v =>
+            for i in 0..page.projects.len() {
+                if page.projects[i].pinned { project(mut v, page.projects[i]) }
+            }
+        }
+    }
+    for i in 0..page.projects.len() {
+        if !page.projects[i].pinned { project(mut v, page.projects[i]) }
+    }
+    if page.projects.is_empty() {
+        v.div(class: "empty") { v =>
+            v.p { v => v.text("No projects found.") }
+            v.link("/") { v => v.text("View all projects") }
+        }
+    }
+    pagination(mut v, page)
+}

@@ -2,7 +2,7 @@
 
 A searchable directory of open source projects built with [Blood](https://blood-lang.org/).
 
-[Blood pages](site/main.blood) use [blood-web](https://github.com/anomalyco/blood-web) to produce HTML for each request. A Node.js function runs the compiled WebAssembly module, handles GitHub OAuth and queries Neon Postgres. The browser needs no JavaScript.
+[Blood pages](site/main.blood) use [blood-web](https://github.com/anomalyco/blood-web) to produce HTML for each request. A Node.js function runs the compiled WebAssembly module, handles GitHub OAuth and queries Neon Postgres. The directory and submission flow work without JavaScript. An optional [canvas animation](public/ink.js) scatters the ink on pointer movement or a tap and stops when it settles. It respects reduced motion.
 
 ## Local setup
 
@@ -11,7 +11,7 @@ A searchable directory of open source projects built with [Blood](https://blood-
 3. Register a GitHub OAuth app with the redirect URI `http://localhost:3000/auth/callback`. Put its client ID and secret in `.env`. Generate a private `SESSION_SECRET` with `openssl rand -hex 32`.
 4. Run `bun run dev` and open [localhost:3000](http://localhost:3000).
 
-GitHub sign-in requests public data only. Choose a public repository you can push to. Bloodlist checks the default branch for Blood files, imports the current star count, description and homepage, and lets you edit the description and URL. Star counts reflect the time of submission.
+GitHub sign-in requests public data only. Choose a public repository you can push to. Bloodlist checks the default branch for Blood files, imports the current star count, description and homepage, and lets you edit the description and URL. Star counts reflect the time of submission. Set a positive, unique `pin_order` in Neon to place a project first in either sort order. Search still filters pinned entries.
 
 An uploaded PNG, JPEG or WebP up to 1 MB takes priority. Otherwise Bloodlist looks for a repository icon or logo, tries Google's favicon service with the website hostname, then falls back to the owner's GitHub avatar. Custom and discovered images are stored as 128-pixel WebP files in Postgres.
 

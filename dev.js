@@ -6,7 +6,7 @@ const server = Bun.serve({
   maxRequestBodySize: 2 * 1024 * 1024,
   async fetch(request) {
     const path = new URL(request.url).pathname;
-    if (/^\/(fonts\/)?[\w.-]+\.(css|woff2|webp|png)$/.test(path)) {
+    if (/^\/(fonts\/)?[\w.-]+\.(css|js|woff2|webp|png)$/.test(path)) {
       const file = Bun.file("public" + path);
       if (await file.exists()) return new Response(file);
     }

@@ -34,6 +34,28 @@ test("Blood escapes project text and search input, including output larger than 
   assert.match(html, /&lt;script&gt;/);
 });
 
+test("pinned projects appear once above ordinary search results", async () => {
+  const entries = ["earbleed", "bloodlist", "example"].map((name, index) => ({
+    id: String(index + 1),
+    name,
+    pinned: index < 2,
+    owner: "alice",
+    description: "A project",
+    website: "",
+    stars: "0",
+    icon: "/favicon.png",
+  }));
+  const html = await page("Directory", {
+    screen: "home",
+    projects: entries,
+  }).text();
+  assert.equal(html.match(/<article>/g)?.length, 3);
+  const featured =
+    html.match(/<section class="pinned".*?<\/section>/s)?.[0] || "";
+  assert.match(featured, /earbleed.*bloodlist/s);
+  assert.doesNotMatch(featured, /example/);
+});
+
 test("a rejected OAuth state cannot establish a session", async () => {
   const response = await app.fetch(new Request("http://localhost/auth/login"));
   const cookie = response.headers.get("set-cookie")!.split(";")[0];

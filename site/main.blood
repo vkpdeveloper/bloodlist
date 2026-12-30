@@ -3,6 +3,7 @@ namespace bloodlist
 @derive(std.Json)
 struct Project {
     id: str
+    pinned: bool
     name: str
     owner: str
     description: str
@@ -42,6 +43,10 @@ fn glyph(mut v: web.View<()>, name: str) {
         v.el("path") { v =>
             if name == "star" {
                 v.attr("d", "m12 2 3.1 6.5 7.1 1-5.1 5 .9 7-6-3.3L5.8 22 7 14.5 2 9.5l7-1z")
+            } else if name == "pin" {
+                v.attr("fill", "currentColor")
+                v.attr("stroke", "none")
+                v.attr("d", "M15 2 22 9 20 11 18 10 14 15 14 19 10 15 3 22 2 21 9 14 5 10 9 10 14 6 13 4Z")
             } else if name == "plus" {
                 v.attr("d", "M12 4v16M4 12h16")
             } else if name == "search" {
@@ -57,54 +62,6 @@ fn glyph(mut v: web.View<()>, name: str) {
     }
 }
 
-fn header(mut v: web.View<()>, home: bool) {
-    v.header { v =>
-        v.link("/", class: "brand") { v =>
-            image(mut v, "/drop.png", "mark")
-            v.text("Bloodlist")
-        }
-        v.nav { v =>
-            v.link("https://github.com/vkpdeveloper/bloodlist", class: "source", label: "Bloodlist on GitHub") { v =>
-                glyph(mut v, "github")
-                v.span { v => v.text("GitHub") }
-            }
-            if home {
-                v.link("/submit", class: "primary") { v =>
-                    glyph(mut v, "plus")
-                    v.text("Submit project")
-                }
-            }
-        }
-    }
-}
-
-fn project(mut v: web.View<()>, p: Project) {
-    let repo = "https://github.com/${p.owner}/${p.name}"
-    let visit = "Visit ${p.name}"
-    let code = "${p.name} on GitHub"
-    v.el("article") { v =>
-        image(mut v, p.icon, "avatar")
-        v.div(class: "identity") { v =>
-            v.h2 { v => v.link(repo) { v => v.text(p.name) } }
-            v.span { v => v.text("@${p.owner}") }
-        }
-        v.p { v => v.text(p.description) }
-        v.span(class: "stars", title: "GitHub stars") { v =>
-            glyph(mut v, "star")
-            v.text(p.stars)
-        }
-        v.div(class: "links") { v =>
-            if !p.website.is_empty() {
-                v.link(p.website, label: visit, title: "Website") { v =>
-                    v.attr("rel", "ugc nofollow noreferrer")
-                    glyph(mut v, "arrow")
-                }
-            }
-            v.link(repo, label: code, title: "GitHub") { v => glyph(mut v, "github") }
-        }
-    }
-}
-
 fn pagination(mut v: web.View<()>, page: Page) {
     if !page.previous.is_empty() || !page.next.is_empty() {
         v.nav(class: "pages") { v =>
@@ -114,70 +71,20 @@ fn pagination(mut v: web.View<()>, page: Page) {
     }
 }
 
-fn directory(mut v: web.View<()>, page: Page) {
-    v.section(class: "hero") { v =>
-        v.div { v =>
-            v.h1 { v =>
-                v.text("BLOOD")
-                v.span { v => v.text("LIST") }
-            }
-            v.p { v =>
-                v.text("A directory of projects built with ")
-                v.link("https://blood-lang.org/") { v => v.text("Blood") }
-                v.text(".")
-            }
-        }
-        image(mut v, "/splash.webp", "splash")
-    }
-    v.div(class: "tools", id: "projects") { v =>
-        v.el("form", class: "find") { v =>
-            v.attr("action", "/#projects")
-            v.attr("role", "search")
-            v.el("button", label: "Search") { v => glyph(mut v, "search") }
-            v.el("input", label: "Search projects") { v =>
-                v.attr("type", "search")
-                v.attr("name", "q")
-                v.attr("placeholder", "Search projects")
-                v.attr("maxlength", "100")
-                v.attr("value", page.query)
-            }
-            if !page.popular {
-                v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "sort"); v.attr("value", "new") }
-            }
-        }
-        v.nav(class: "sort", label: "Sort projects") { v =>
-            if page.popular {
-                v.span { v => v.text("Most stars") }
-                v.link(page.alternate) { v => v.text("Newest") }
-            } else {
-                v.link(page.alternate) { v => v.text("Most stars") }
-                v.span { v => v.text("Newest") }
-            }
-        }
-    }
-    for i in 0..page.projects.len() {
-        project(mut v, page.projects[i])
-    }
-    if page.projects.is_empty() {
-        v.div(class: "empty") { v =>
-            v.p { v => v.text("No projects found.") }
-            v.link("/") { v => v.text("View all projects") }
-        }
-    }
-    pagination(mut v, page)
-}
-
 fn document(page: Page) -> str {
+    let more: Vec<web.Head.Tag> = []
+    if page.screen == "home" { more.push(web.Head.Tag.script("/ink.js")) }
     let head = web.Head {
+        more: move more
         title: page.title
         description: "Discover open source projects built with the Blood programming language."
         icons: web.Icons { png32: "/favicon.png", apple: "/apple-touch-icon.png" }
         styles: ["/site.css"]
-        theme_color: "#0b0909"
+        theme_color: "#090909"
         color_scheme: "dark"
     }
     web.page(head) { v =>
-        header(mut v, page.screen == "home")
+        masthead(mut v, page.screen == "home")
         v.main { v =>
             if page.screen == "home" {
                 directory(mut v, page)

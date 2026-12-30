@@ -1,0 +1,66 @@
+namespace bloodlist
+
+fn masthead(mut v: web.View<()>, home: bool) {
+    v.el("svg", class: "filters", decorative: true) { v =>
+        v.el("filter", id: "worn") { v =>
+            v.el("feTurbulence") { v =>
+                v.attr("type", "fractalNoise")
+                v.attr("baseFrequency", ".048 .08")
+                v.attr("numOctaves", "2")
+                v.attr("result", "paper")
+            }
+            v.el("feDisplacementMap") { v =>
+                v.attr("in", "SourceGraphic")
+                v.attr("in2", "paper")
+                v.attr("scale", "2.7")
+                v.attr("xChannelSelector", "R")
+                v.attr("yChannelSelector", "G")
+            }
+        }
+    }
+    v.div(class: "ink") { v =>
+        v.attr("aria-hidden", "true")
+        image(mut v, "/ink.webp", "print")
+        if home { v.el("canvas") { v => v.attr("width", "960"); v.attr("height", "320") } }
+    }
+    v.header { v =>
+        v.nav { v =>
+            v.link("https://blood-lang.org/") { v => v.text("blood-lang.org"); glyph(mut v, "arrow") }
+            v.link("https://github.com/vkpdeveloper/bloodlist", label: "Bloodlist on GitHub") { v =>
+                v.text("github")
+                glyph(mut v, "arrow")
+            }
+        }
+        if !home {
+            v.link("/", class: "wordmark") { v => wordmark(mut v) }
+        }
+    }
+}
+
+fn wordmark(mut v: web.View<()>) {
+    v.el("svg", class: "drop", decorative: true) { v =>
+        v.attr("viewBox", "0 0 70 100")
+        v.attr("fill", "currentColor")
+        v.el("path") { v =>
+            v.attr("d", "M31 3Q35 -3 39 3L65 47A35 35 0 1 1 5 47Z")
+        }
+    }
+    v.text("Bloodlist")
+}
+
+fn hero(mut v: web.View<()>) {
+    v.section(class: "hero") { v =>
+        v.h1(class: "wordmark") { v => wordmark(mut v) }
+        v.p { v =>
+            v.text("a directory of ")
+            v.el("strong", class: "stamp") { v => v.text("open source") }
+            v.text(" projects built with ")
+            v.link("https://blood-lang.org/", class: "stamp") { v => v.text("Blood") }
+            v.text(".")
+        }
+        v.link("/submit", class: "primary") { v =>
+            glyph(mut v, "plus")
+            v.text("Submit project")
+        }
+    }
+}
