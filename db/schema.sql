@@ -12,3 +12,5 @@ create table if not exists projects (
 );
 
 create unique index if not exists projects_full_name on projects (lower(owner), lower(name));
+
+alter table projects add column if not exists pin_order smallint unique check (pin_order > 0);

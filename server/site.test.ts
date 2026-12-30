@@ -15,6 +15,7 @@ const { normalizeIcon } = await import("./icons.ts");
 test("Blood escapes project text and search input, including output larger than the initial buffer", async () => {
   const project = {
     id: "1",
+    pinned: false,
     owner: "alice",
     name: "example",
     description: "<script>".repeat(30),

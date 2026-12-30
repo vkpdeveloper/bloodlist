@@ -52,6 +52,7 @@ export function website(value: string) {
 function metadata(repo: Repository): Project {
   return {
     id: String(repo.id),
+    pinned: false,
     owner: repo.owner.login,
     name: repo.name,
     description: Array.from(repo.description || "")
