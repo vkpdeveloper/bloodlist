@@ -120,6 +120,18 @@ function filter() {
   history.replaceState(history.state, "", address);
 }
 
+const missing = document.querySelector(".missing");
+if (missing) {
+  input.addEventListener("paste", (event) => {
+    const value = event.clipboardData.getData("text").trim();
+    if (!/^(?:https?:\/\/)?(?:www\.)?github\.com\//i.test(value)) return;
+    event.preventDefault();
+    missing.open = true;
+    const lookup = missing.querySelector("input");
+    lookup.value = value;
+    lookup.focus();
+  });
+}
 input.addEventListener("input", filter);
 form.addEventListener("submit", (event) => {
   event.preventDefault();

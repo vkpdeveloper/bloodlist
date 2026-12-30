@@ -1,4 +1,4 @@
-import { session, origin } from "./auth.ts";
+import { session, origin, githubSettings } from "./auth.ts";
 import {
   account,
   bloodMatches,
@@ -7,6 +7,7 @@ import {
   GithubError,
   repositories,
   repository,
+  repositorySlug,
   website,
 } from "./github.ts";
 import { page, pageNumber } from "./pages.ts";
@@ -25,11 +26,29 @@ export async function submit(request: Request, url: URL) {
   const data = await session(request, login);
   if (!data.token) return login;
   const token = data.token;
+  const access = { settings: githubSettings, connected: !!data.organizations };
+  const lookup =
+    request.method === "GET" ? url.searchParams.get("lookup") : null;
+  const retryLookup = (message: string, status: number) =>
+    page(
+      "Find a repository",
+      {
+        screen: "lookup",
+        message,
+        query: lookup?.slice(0, 256) ?? "",
+        ...access,
+      },
+      status,
+    );
   try {
-    if (request.method === "GET" && !url.searchParams.has("repo")) {
+    if (
+      request.method === "GET" &&
+      !url.searchParams.has("repo") &&
+      lookup === null
+    ) {
       const n = pageNumber(url.searchParams);
       const query = (url.searchParams.get("q") || "").trim().slice(0, 140);
-      const repos = await repositories(token);
+      const { repos, incomplete } = await repositories(token, access.connected);
       // Carry matches between pages so search throttling cannot reorder the list.
       // The GitHub permission check above still runs on every request.
       const cached =
@@ -61,6 +80,10 @@ export async function submit(request: Request, url: URL) {
       }
       const response = page("Choose a repository", {
         screen: "repos",
+        ...access,
+        message: incomplete
+          ? "Some organizations couldn’t load. Paste a repository URL to check it directly."
+          : "",
         choices,
         extraChoices,
         positions,
@@ -90,8 +113,18 @@ export async function submit(request: Request, url: URL) {
         : null;
     if (request.method === "POST" && !form)
       return new Response(null, { status: 400 });
-    const id = String(form?.get("repo") ?? url.searchParams.get("repo") ?? "");
-    const { project, ownerId, branch } = await repository(token, id);
+    const slug = lookup === null ? undefined : repositorySlug(lookup);
+    if (slug === null)
+      return retryLookup(
+        "Enter a GitHub repository URL or owner/repository.",
+        422,
+      );
+    const { project, ownerId, branch } = await repository(
+      token,
+      String(form?.get("repo") ?? url.searchParams.get("repo") ?? ""),
+      slug,
+    );
+    const id = project.id;
     const edit = (message = "", status = 200) =>
       page(
         "Submit project",
@@ -139,13 +172,14 @@ export async function submit(request: Request, url: URL) {
       data.destroy();
       return login;
     }
+    if (error.restricted)
+      return retryLookup(
+        "GitHub couldn’t confirm push access. Check your repository role and organization access.",
+        403,
+      );
     if (error.status === 404)
-      return page(
-        "Repository unavailable",
-        {
-          screen: "retry",
-          message: "Choose a public repository you can push to.",
-        },
+      return retryLookup(
+        "Repository unavailable. Check the URL and make sure the repository is public.",
         404,
       );
     return page(

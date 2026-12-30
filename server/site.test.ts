@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { searchPage } from "./search.ts";
-import { choicePage, website } from "./github.ts";
+import { choicePage, website, repositorySlug, repositories } from "./github.ts";
 
 process.env.DATABASE_URL ??= "postgres://localhost/bloodlist";
 process.env.APP_URL ??= "http://localhost:3000";
@@ -10,6 +10,7 @@ process.env.SESSION_SECRET ??=
   "a local test secret that is at least 32 characters";
 process.env.GITHUB_CLIENT_ID ??= "test-client";
 const { default: app } = await import("../api/index.ts");
+const { session } = await import("./auth.ts");
 const { page } = await import("./pages.ts");
 const { normalizeIcon } = await import("./icons.ts");
 
@@ -230,4 +231,151 @@ test("all six sponsor spots open one dialog before leaving for X", async () => {
   assert.equal(html.match(/<dialog id="sponsor"/g)?.length, 1);
   assert.equal(html.match(/href="https:\/\/x.com\/vkpdeveloper"/g)?.length, 1);
   assert.match(html, /<dialog [^>]+>.*?Message on X.*?<\/dialog>/s);
+});
+
+test("organization access is opt-in and asks only for read:org", async () => {
+  const response = await app.fetch(
+    new Request("http://localhost/auth/login?orgs=1"),
+  );
+  assert.equal(
+    new URL(response.headers.get("location")!).searchParams.get("scope"),
+    "read:org",
+  );
+});
+
+test("repository lookup accepts GitHub URLs or slugs and rejects other destinations", () => {
+  for (const value of [
+    "acme/tool",
+    "https://github.com/acme/tool.git",
+    "github.com/acme/tool/?tab=readme",
+    " https://www.github.com/acme/tool#source ",
+  ]) {
+    assert.equal(repositorySlug(value), "acme/tool");
+  }
+  for (const value of [
+    "https://github.com.evil.test/acme/tool",
+    "https://github.com@evil.test/acme/tool",
+    "acme/..",
+    "acme/%2Ffoo",
+    "acme/project/tree/main",
+    "file:///acme/project",
+    "https://github.com/acme",
+    "1234",
+  ]) {
+    assert.equal(repositorySlug(value), null);
+  }
+});
+
+test("organization discovery merges pages, deduplicates and keeps public pushable repos if one org is blocked", async () => {
+  const original = globalThis.fetch;
+  const repo = {
+    id: 1,
+    name: "editor",
+    owner: { login: "team", id: 9 },
+    private: false,
+    visibility: "public",
+    permissions: { push: true },
+  };
+  const paths: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    paths.push(url.pathname);
+    switch (url.pathname) {
+      case "/user":
+        return Response.json({ login: "alice" });
+      case "/user/repos":
+        return Response.json([repo]);
+      case "/users/alice/orgs":
+      case "/user/orgs":
+        return Response.json([{ login: "team" }, { login: "blocked" }]);
+      case "/orgs/blocked/repos":
+        return new Response(null, { status: 403 });
+      case "/orgs/team/repos":
+        if (url.searchParams.get("page") === "1")
+          return Response.json(Array(100).fill(repo));
+        return Response.json([
+          { ...repo, id: 2 },
+          { ...repo, id: 3, permissions: { push: false } },
+          { ...repo, id: 4, private: true },
+          { ...repo, id: 5, visibility: "internal" },
+          { ...repo, id: 6, permissions: undefined },
+        ]);
+      default:
+        throw new Error("Unexpected request");
+    }
+  };
+  try {
+    for (const connected of [false, true]) {
+      paths.length = 0;
+      const result = await repositories("test", connected);
+      assert.deepEqual(
+        result.repos.map((r) => r.id),
+        [1, 2],
+      );
+      assert.equal(result.incomplete, true);
+      assert.ok(paths.includes(connected ? "/user/orgs" : "/users/alice/orgs"));
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("pasted organization URLs open the editor and submission checks push access again", async () => {
+  const original = globalThis.fetch;
+  const origin = new URL(process.env.APP_URL!).origin;
+  const login = new Response();
+  const data = await session(new Request(origin), login);
+  data.token = "test";
+  await data.save();
+  const cookie = login.headers.get("set-cookie")!.split(";")[0];
+  const repo = {
+    id: 17,
+    name: "demo",
+    owner: { id: 2, login: "acme" },
+    private: false,
+    visibility: "public",
+    permissions: { push: true },
+    description: "Example",
+    homepage: "",
+    stargazers_count: 2,
+    default_branch: "main",
+  };
+  globalThis.fetch = async (input) => {
+    const { pathname } = new URL(String(input));
+    if (pathname === "/repos/acme/demo") return Response.json(repo);
+    if (pathname === "/repositories/17")
+      return Response.json({ ...repo, permissions: { push: false } });
+    if (pathname === "/repos/acme/locked")
+      return new Response(null, {
+        status: 403,
+        headers: { "x-github-sso": "required" },
+      });
+    if (pathname === "/repos/acme/private")
+      return Response.json({ ...repo, private: true, visibility: "private" });
+    throw new Error("Unexpected request");
+  };
+  try {
+    const lookup = (name: string) =>
+      app.fetch(
+        new Request(origin + "/submit?lookup=https://github.com/acme/" + name, {
+          headers: { cookie },
+        }),
+      );
+    const response = await lookup("demo");
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /name="repo" value="17"/);
+    const denied = await app.fetch(
+      new Request(origin + "/submit", {
+        method: "POST",
+        headers: { origin, cookie },
+        body: new URLSearchParams({ repo: "17", description: "test" }),
+      }),
+    );
+    assert.equal(denied.status, 403);
+    assert.match(await denied.text(), /request access on GitHub/);
+    assert.equal((await lookup("private")).status, 404);
+    assert.equal((await lookup("locked")).status, 403);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

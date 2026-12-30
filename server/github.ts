@@ -3,23 +3,38 @@ import type { Project } from "./db.ts";
 
 export class GithubError extends Error {
   readonly status: number;
-  constructor(status: number) {
+  constructor(
+    status: number,
+    readonly restricted = false,
+  ) {
     super("GitHub request failed");
     this.status = status;
   }
 }
 
-async function github<T>(path: string, token: string): Promise<T> {
+async function github<T>(
+  path: string,
+  token: string,
+  signal = AbortSignal.timeout(12000),
+): Promise<T> {
   const response = await fetch("https://api.github.com" + path, {
     headers: {
       Authorization: "Bearer " + token,
       Accept: "application/vnd.github+json",
       "User-Agent": "bloodlist",
     },
-    signal: AbortSignal.timeout(12000),
+    signal,
     redirect: "error",
   });
-  if (!response.ok) throw new GithubError(response.status);
+  if (!response.ok) {
+    const restricted =
+      response.status === 403 &&
+      (response.headers.has("x-github-sso") ||
+        /oauth app access restrictions|saml|organization approval/i.test(
+          await response.text(),
+        ));
+    throw new GithubError(response.status, restricted);
+  }
   return response.json();
 }
 
@@ -27,6 +42,7 @@ interface Repository {
   id: number;
   name: string;
   private: boolean;
+  visibility: string;
   language: string | null;
   fork: boolean;
   description: string | null;
@@ -79,19 +95,75 @@ export interface RepoChoice {
   blood: boolean;
 }
 
-export async function repositories(token: string) {
-  const eligible = new Map<number, Candidate>();
+async function pages<T>(token: string, path: string, signal?: AbortSignal) {
+  const prefix = path + (path.includes("?") ? "&" : "?") + "per_page=100&page=";
+  const rows: T[] = [];
   for (let page = 1; ; page++) {
-    const repos = await github<Repository[]>(
-      "/user/repos?visibility=public&sort=pushed&per_page=100&page=" + page,
-      token,
-    );
-    for (const repo of repos) {
-      if (!repo.private && repo.permissions?.push) eligible.set(repo.id, repo);
-    }
-    if (repos.length < 100) break;
+    const batch = await github<T[]>(prefix + page, token, signal);
+    rows.push(...batch);
+    if (batch.length < 100) return rows;
   }
-  return [...eligible.values()];
+}
+
+function canSubmit(repo: Repository) {
+  return (
+    repo.visibility === "public" &&
+    !repo.private &&
+    repo.permissions?.push === true
+  );
+}
+
+// A public-only OAuth token can omit org repositories from /user/repos even
+// when GitHub confirms push access on the organization's own listing.
+async function organizationRepos(token: string, connected: boolean) {
+  // Large organizations should not block the picker or the URL fallback.
+  const signal = AbortSignal.timeout(6000);
+  const path = connected
+    ? "/user/orgs"
+    : "/users/" + (await account(token, signal)).login + "/orgs";
+  const orgs = await pages<{ login: string }>(token, path, signal);
+  const repos: Repository[] = [];
+  let incomplete = false;
+  for (let i = 0; i < orgs.length; i += 3) {
+    if (signal.aborted) {
+      incomplete = true;
+      break;
+    }
+    const batch = await Promise.all(
+      orgs.slice(i, i + 3).map(async ({ login }) => {
+        try {
+          return (
+            await pages<Repository>(
+              token,
+              "/orgs/" + login + "/repos?type=public&sort=pushed",
+              signal,
+            )
+          ).filter(canSubmit);
+        } catch (error) {
+          if (error instanceof GithubError && error.status === 401) throw error;
+          incomplete = true;
+          return [];
+        }
+      }),
+    );
+    repos.push(...batch.flat());
+  }
+  return { repos, incomplete };
+}
+
+export async function repositories(token: string, connected = false) {
+  const [personal, orgs] = await Promise.all([
+    pages<Repository>(token, "/user/repos?visibility=public&sort=pushed"),
+    organizationRepos(token, connected).catch((error) => {
+      if (error instanceof GithubError && error.status === 401) throw error;
+      return { repos: [], incomplete: true };
+    }),
+  ]);
+  const eligible = new Map<number, Candidate>();
+  for (const repo of [...personal, ...orgs.repos]) {
+    if (canSubmit(repo)) eligible.set(repo.id, repo);
+  }
+  return { repos: [...eligible.values()], incomplete: orgs.incomplete };
 }
 
 // GitHub often reports the host language for mixed projects. Search public
@@ -154,11 +226,31 @@ export function choicePage(
   return { choices: items, ...rest };
 }
 
-export async function repository(token: string, id: string) {
-  if (!/^[1-9]\d{0,14}$/.test(id)) throw new GithubError(404);
-  const repo = await github<Repository>("/repositories/" + id, token);
-  if (repo.private || !repo.permissions?.push || String(repo.id) !== id)
+export function repositorySlug(value: string) {
+  // Only send a validated owner/name to GitHub. Never fetch a pasted URL.
+  const match =
+    /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?([a-z0-9][a-z0-9-]{0,38})\/([a-z0-9_.-]{1,104})\/?(?:[?#].*)?$/i.exec(
+      value.trim(),
+    );
+  if (!match) return null;
+  const name = match[2].replace(/\.git$/i, "");
+  if (!name || name.length > 100 || name === "." || name === "..") return null;
+  return match[1] + "/" + name;
+}
+
+export async function repository(token: string, id: string, slug?: string) {
+  if (!slug && !/^[1-9]\d{0,14}$/.test(id)) throw new GithubError(404);
+  const repo = await github<Repository>(
+    slug ? "/repos/" + slug : "/repositories/" + id,
+    token,
+  );
+  if (
+    repo.private ||
+    repo.visibility !== "public" ||
+    (!slug && String(repo.id) !== id)
+  )
     throw new GithubError(404);
+  if (!canSubmit(repo)) throw new GithubError(403, true);
   return {
     project: metadata(repo),
     ownerId: repo.owner.id,
@@ -166,8 +258,8 @@ export async function repository(token: string, id: string) {
   };
 }
 
-export function account(token: string) {
-  return github<{ id: number }>("/user", token);
+export function account(token: string, signal?: AbortSignal) {
+  return github<{ id: number; login: string }>("/user", token, signal);
 }
 
 interface FileEntry {

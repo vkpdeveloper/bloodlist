@@ -19,6 +19,8 @@ export function page(
     next?: string;
     alternate?: string;
     message?: string;
+    connected?: boolean;
+    settings?: string;
   },
   status = 200,
 ) {
@@ -38,6 +40,8 @@ export function page(
       previous: "",
       next: "",
       message: "",
+      connected: false,
+      settings: "",
       ...data,
     }),
   );

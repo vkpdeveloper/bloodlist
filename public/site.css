@@ -863,3 +863,58 @@ header .wordmark {
 html:has(dialog:modal) {
   overflow: hidden;
 }
+
+.missing,
+.access {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.missing summary {
+  cursor: pointer;
+  padding-block: 5px;
+}
+.missing summary::marker,
+.missing summary:hover,
+.access a {
+  color: var(--link);
+}
+.access {
+  padding: 16px;
+  background: #120f10;
+  border-left: 2px solid var(--red);
+  margin-top: 12px;
+}
+.lookup {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.lookup input {
+  flex: 1;
+  background: #211c1d;
+  padding: 10px;
+  font-size: 16px;
+}
+.lookup .primary {
+  flex: none;
+  padding: 10px 14px;
+  background: var(--red);
+  color: #090909;
+  font-weight: 700;
+}
+.lookup .primary:hover {
+  background: var(--link);
+}
+.panel .access p {
+  color: #bbb5b5;
+  margin: 10px 0 0;
+}
+@media (max-width: 470px) {
+  .lookup {
+    flex-direction: column;
+  }
+  .lookup .primary {
+    width: 100%;
+  }
+}

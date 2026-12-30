@@ -33,9 +33,18 @@ Yes. The picker puts known projects, repositories labeled Blood, and matches fro
 </details>
 
 <details>
+<summary><strong>My organization’s repository is missing. How do I list it?</strong></summary>
+
+Paste the GitHub URL into the [repository picker](https://bloodlist.vercel.app/submit) and select **Look up**. The repository must be public and GitHub must confirm that you can push to it.
+
+Bloodlist checks public organization memberships automatically. For private memberships, open **Missing a repo?** and select **Connect organizations** to grant read-only access to organization and team memberships (`read:org`). If your organization restricts OAuth apps, use the GitHub access link there to request approval from an owner.
+
+</details>
+
+<details>
 <summary><strong>What does Bloodlist import?</strong></summary>
 
-GitHub sign-in requests public data only. Bloodlist imports the repository description, homepage, and star count. You can edit the description and website before submitting. Stars reflect the count at submission.
+By default, GitHub sign-in requests public data only. Bloodlist imports the repository description, homepage, and star count. You can edit the description and website before submitting. Stars reflect the count at submission.
 
 Upload a PNG, JPEG, or WebP up to 1 MB to use your own icon. Otherwise Bloodlist tries a logo in the repository, then the website’s favicon via Google, then the owner’s GitHub avatar. It stores uploaded and discovered icons as 128-pixel WebP images in Postgres.
 

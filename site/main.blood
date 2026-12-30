@@ -36,6 +36,8 @@ struct Page {
     previous: str
     next: str
     message: str
+    connected: bool
+    settings: str
 }
 
 fn image(mut v: web.View<()>, src: str, class_name: str) {

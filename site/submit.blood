@@ -1,7 +1,46 @@
 namespace bloodlist
 
+fn lookup(mut v: web.View<()>, page: Page) {
+    v.div(class: "access") { v =>
+        v.el("form", class: "lookup") { v =>
+            v.attr("action", "/submit")
+            v.el("input", label: "GitHub repository URL or owner/repository") { v =>
+                v.attr("name", "lookup")
+                v.attr("placeholder", "github.com/owner/repo")
+                v.attr("maxlength", "256")
+                v.attr("required", "required")
+                v.attr("autocapitalize", "none")
+                v.attr("spellcheck", "false")
+                if page.screen == "lookup" { v.attr("value", page.query) }
+            }
+            v.el("button", class: "primary") { v => v.text("Look up") }
+        }
+        v.p { v => v.text("Choose a public repository you can push to.") }
+        if !page.connected {
+            v.p { v =>
+                v.link("/auth/login?orgs=1") { v => v.text("Connect organizations ↗") }
+                v.text(" to find private memberships. GitHub will ask for read access to your organization and team memberships.")
+            }
+        }
+        v.p { v =>
+            v.text("If your organization restricts apps, ")
+            v.link(page.settings) { v =>
+                v.attr("target", "_blank")
+                v.attr("rel", "noopener noreferrer")
+                v.text("request access on GitHub ↗")
+            }
+            v.text(" and retry after approval.")
+        }
+    }
+}
+
 fn choose(mut v: web.View<()>, page: Page) {
     search(mut v, page)
+    v.el("details", class: "missing") { v =>
+        if !page.message.is_empty() { v.attr("open", "open") }
+        v.el("summary") { v => v.text("Missing a repo? Paste a GitHub URL") }
+        lookup(mut v, page)
+    }
     v.div(id: "results") { v =>
         if page.choices.is_empty() && !page.query.is_empty() {
             v.p { v => v.text("No repositories match your search.") }
@@ -86,6 +125,9 @@ fn panel(mut v: web.View<()>, page: Page) {
             }
         } else if page.screen == "retry" {
             v.link("/submit", class: "back") { v => v.text("Try again") }
+        } else if page.screen == "lookup" {
+            lookup(mut v, page)
+            v.link("/submit", class: "back") { v => v.text("← All repositories") }
         } else if page.screen == "repos" || page.screen == "edit" {
             if page.screen == "repos" { choose(mut v, page) }
             else { editor(mut v, page.projects[0]) }

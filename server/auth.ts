@@ -6,11 +6,15 @@ interface Session {
   pending?: { state: string; verifier: string; expires: number };
   token?: string;
   bloodIds?: number[];
+  organizations?: boolean;
 }
 
 export const origin = new URL(process.env.APP_URL!).origin;
 const callback = origin + "/auth/callback";
 const clientId = process.env.GITHUB_CLIENT_ID!;
+
+export const githubSettings =
+  "https://github.com/settings/connections/applications/" + clientId;
 
 export function session(request: Request, response: Response) {
   return getIronSession<Session>(request, response, {
@@ -53,6 +57,7 @@ export async function auth(request: Request, url: URL) {
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
       code_challenge_method: "S256",
     });
+    if (url.searchParams.get("orgs") === "1") params.set("scope", "read:org");
     response.headers.set(
       "Location",
       "https://github.com/login/oauth/authorize?" + params,
@@ -99,6 +104,9 @@ export async function auth(request: Request, url: URL) {
   }
   delete data.pending;
   delete data.bloodIds;
+  data.organizations =
+    typeof body.scope === "string" &&
+    body.scope.split(/[, ]+/).includes("read:org");
   data.token = body.access_token;
   await data.save();
   return response;
