@@ -165,7 +165,7 @@ export async function submit(request: Request, url: URL) {
  values(${id},${ownerId},${project.owner},${project.name},${description},${website(link) || null},${project.stars},${user.id},decode(${icon},'base64')) on conflict do nothing returning github_id`;
     if (!inserted.length)
       return edit("This repository is already listed.", 409);
-    return Response.redirect(origin + "/?sort=new#projects", 303);
+    return Response.redirect(origin + "/#projects", 303);
   } catch (error) {
     if (!(error instanceof GithubError)) throw error;
     if (error.status === 401) {

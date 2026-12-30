@@ -36,7 +36,7 @@ fn project(mut v: web.View<()>, p: Project) {
 fn search(mut v: web.View<()>, page: Page) {
     let repos = page.screen == "repos"
     let action = if repos { "/submit" } else { "/#projects" }
-    let newest = !repos && !page.popular
+    let stars = !repos && page.popular
     v.el("form", class: "find") { v =>
         v.attr("action", action)
         v.attr("role", "search")
@@ -51,11 +51,11 @@ fn search(mut v: web.View<()>, page: Page) {
             v.attr("maxlength", if repos { "140" } else { "100" })
             v.attr("value", page.query)
         }
-        if newest {
-            v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "sort"); v.attr("value", "new") }
+        if stars {
+            v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "sort"); v.attr("value", "stars") }
         }
         if !page.query.is_empty() {
-            let clear = if newest { "/?sort=new#projects" } else { action }
+            let clear = if stars { "/?sort=stars#projects" } else { action }
             v.link(clear, label: "Clear search") { v => v.text("×") }
         }
     }
@@ -65,11 +65,11 @@ fn controls(mut v: web.View<()>, page: Page) {
     v.div(class: "tools", id: "projects") { v =>
         v.nav(class: "sort", label: "Sort projects") { v =>
             if page.popular {
-                v.span { v => v.text("Most stars") }
                 v.link(page.alternate) { v => v.text("Newest") }
+                v.span { v => v.text("Most stars") }
             } else {
-                v.link(page.alternate) { v => v.text("Most stars") }
                 v.span { v => v.text("Newest") }
+                v.link(page.alternate) { v => v.text("Most stars") }
             }
         }
         search(mut v, page)

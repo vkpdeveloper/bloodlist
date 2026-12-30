@@ -35,7 +35,7 @@ export function page(
       positions: "",
       limit: "",
       query: "",
-      popular: true,
+      popular: false,
       alternate: "",
       previous: "",
       next: "",
@@ -60,7 +60,7 @@ export function page(
 
 export async function directory(params: URLSearchParams) {
   const query = (params.get("q") || "").trim().slice(0, 100);
-  const popular = params.get("sort") !== "new";
+  const popular = params.get("sort") === "stars";
   const number = pageNumber(params);
   const all = await listProjects(popular);
   const needle = query.toLowerCase();
@@ -83,9 +83,9 @@ export async function directory(params: URLSearchParams) {
   function url(n: number, stars = popular) {
     const p = new URLSearchParams();
     if (query) p.set("q", query);
-    if (!stars) p.set("sort", "new");
+    if (stars) p.set("sort", "stars");
     if (n > 1) p.set("page", String(n));
-    return "/?" + p + "#projects";
+    return p.size ? "/?" + p + "#projects" : "/#projects";
   }
   return page("Bloodlist | Projects built with Blood", {
     screen: "home",

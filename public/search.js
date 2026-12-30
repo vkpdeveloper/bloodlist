@@ -36,7 +36,7 @@ const clear = form.querySelector("a") || document.createElement("a");
 clear.textContent = "×";
 clear.setAttribute("aria-label", "Clear search");
 const base = new URL(form.action);
-if (form.elements.sort) base.searchParams.set("sort", "new");
+if (form.elements.sort) base.searchParams.set("sort", form.elements.sort.value);
 clear.href = base;
 clear.addEventListener("click", clearSearch);
 function clearSearch(event) {
@@ -54,10 +54,9 @@ function filter() {
   if (input.value && !clear.isConnected) form.append(clear);
   if (!input.value) clear.remove();
   if (sort) {
-    const alternate = new URL(url);
-    if (alternate.searchParams.has("sort"))
-      alternate.searchParams.delete("sort");
-    else alternate.searchParams.set("sort", "new");
+    const alternate = new URL(sort.href);
+    if (query) alternate.searchParams.set("q", query);
+    else alternate.searchParams.delete("q");
     sort.href = alternate;
   }
   const address = url.pathname + url.search + location.hash;

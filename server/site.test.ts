@@ -36,6 +36,25 @@ test("Blood escapes project text and search input, including output larger than 
   assert.match(html, /&lt;script&gt;/);
 });
 
+test("Newest comes first by default and search preserves Most stars when selected", async () => {
+  const home = { screen: "home", query: "music" } as const;
+  const newest = await page("Directory", {
+    ...home,
+    alternate: "/?q=music&sort=stars#projects",
+  }).text();
+  assert.match(newest, /<span>Newest<\/span><a [^>]+>Most stars<\/a>/);
+  assert.doesNotMatch(newest, /name="sort"/);
+
+  const stars = await page("Directory", {
+    ...home,
+    popular: true,
+    alternate: "/?q=music#projects",
+  }).text();
+  assert.match(stars, /<a [^>]+>Newest<\/a><span>Most stars<\/span>/);
+  assert.match(stars, /name="sort" value="stars"/);
+  assert.ok(stars.includes('href="/?sort=stars#projects"'));
+});
+
 test("pinned projects appear once above ordinary search results", async () => {
   const entries = ["earbleed", "bloodlist", "example"].map((name, index) => ({
     id: String(index + 1),

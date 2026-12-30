@@ -15,7 +15,7 @@
 
 ## Explore the directory
 
-See [what’s new](https://bloodlist.vercel.app/?sort=new#projects) or [sort by GitHub stars](https://bloodlist.vercel.app/#projects). Try a search in the live directory.
+See [what’s new](https://bloodlist.vercel.app/#projects) or [sort by GitHub stars](https://bloodlist.vercel.app/?sort=stars#projects). Try a search in the live directory.
 
 [**Music**](https://bloodlist.vercel.app/?q=music#projects) · [**Web**](https://bloodlist.vercel.app/?q=web#projects) · [**Terminal**](https://bloodlist.vercel.app/?q=terminal#projects) · [**Desktop**](https://bloodlist.vercel.app/?q=desktop#projects) · [**GPU**](https://bloodlist.vercel.app/?q=gpu#projects)
 
@@ -23,7 +23,7 @@ See [what’s new](https://bloodlist.vercel.app/?sort=new#projects) or [sort by 
 
 1. [Sign in with GitHub](https://bloodlist.vercel.app/submit) and pick a public repository you can push to.
 2. Check the description, add a website if you have one, and choose an icon or let Bloodlist find one.
-3. Select **Submit project**. Bloodlist checks the default branch for a `.blood` file and adds your project to [Newest](https://bloodlist.vercel.app/?sort=new#projects).
+3. Select **Submit project**. Bloodlist checks the default branch for a `.blood` file and adds your project to [Newest](https://bloodlist.vercel.app/#projects).
 
 <details>
 <summary><strong>GitHub says my project is TypeScript. Can I still list it?</strong></summary>
