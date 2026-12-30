@@ -1,0 +1,71 @@
+import { listProjects, type Project } from "./db.ts";
+import { render } from "./render.ts";
+
+export function page(
+  title: string,
+  data: {
+    screen?: string;
+    projects?: Project[];
+    query?: string;
+    popular?: boolean;
+    previous?: string;
+    next?: string;
+    alternate?: string;
+    message?: string;
+  },
+  status = 200,
+) {
+  const html = render(
+    JSON.stringify({
+      title,
+      screen: "message",
+      projects: [],
+      query: "",
+      popular: true,
+      alternate: "",
+      previous: "",
+      next: "",
+      message: "",
+      ...data,
+    }),
+  );
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' https://avatars.githubusercontent.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
+
+export async function directory(params: URLSearchParams) {
+  const query = (params.get("q") || "").trim().slice(0, 100);
+  const popular = params.get("sort") !== "new";
+  const number = pageNumber(params);
+  const { projects, more } = await listProjects(query, popular, number);
+  function url(n: number, stars = popular) {
+    const p = new URLSearchParams();
+    if (query) p.set("q", query);
+    if (!stars) p.set("sort", "new");
+    if (n > 1) p.set("page", String(n));
+    return "/?" + p + "#projects";
+  }
+  return page("Bloodlist | Projects built with Blood", {
+    screen: "home",
+    projects,
+    query,
+    popular,
+    alternate: url(1, !popular),
+    previous: number > 1 ? url(number - 1) : "",
+    next: more ? url(number + 1) : "",
+  });
+}
+
+export function pageNumber(params: URLSearchParams) {
+  const n = Number(params.get("page"));
+  return Number.isInteger(n) && n > 0 && n <= 10000 ? n : 1;
+}

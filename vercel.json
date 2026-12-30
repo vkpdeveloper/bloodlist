@@ -1,0 +1,9 @@
+{
+  "functions": { "api/index.ts": { "includeFiles": "server/site.wasm" } },
+  "rewrites": [
+    { "source": "/", "destination": "/api" },
+    { "source": "/submit", "destination": "/api" },
+    { "source": "/auth/:path*", "destination": "/api" },
+    { "source": "/icons/:path*", "destination": "/api" }
+  ]
+}
