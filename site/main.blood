@@ -182,11 +182,7 @@ fn document(page: Page) -> str {
             if page.screen == "home" {
                 directory(mut v, page)
             } else {
-                v.section(class: "panel") { v =>
-                    v.link("/", class: "back") { v => v.text("← Directory") }
-                    v.h1 { v => v.text(page.title) }
-                    v.p { v => v.text(page.message) }
-                }
+                panel(mut v, page)
             }
         }
         v.footer { v =>

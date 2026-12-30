@@ -491,3 +491,65 @@ footer {
     gap: 10px 7px;
   }
 }
+.login {
+  margin-top: 24px;
+  width: fit-content;
+}
+.repo,
+.selected {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  font-size: 15px;
+}
+.repo {
+  border-bottom: 1px solid var(--line);
+}
+.repo:hover,
+.selected a {
+  color: #ff5264;
+}
+.repo span,
+.selected span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.selected {
+  padding: 0;
+  font-weight: 600;
+}
+.selected a,
+.logout {
+  font: 13px var(--mono);
+}
+.logout {
+  margin-top: 30px;
+  color: var(--soft);
+}
+.editor {
+  display: grid;
+  gap: 22px;
+  margin-top: 24px;
+}
+.editor label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.editor input,
+.editor textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 16px;
+  padding: 12px;
+  resize: vertical;
+}
+.editor input[type="hidden"] {
+  display: none;
+}
+.editor .primary {
+  justify-self: start;
+}

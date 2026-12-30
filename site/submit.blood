@@ -1,0 +1,75 @@
+namespace bloodlist
+
+fn choose(mut v: web.View<()>, page: Page) {
+    if page.projects.is_empty() {
+        v.p { v => v.text("No public repositories you can submit on this page.") }
+    }
+    for i in 0..page.projects.len() {
+        let p = page.projects[i]
+        v.link("/submit?repo=${p.id}", class: "repo") { v =>
+            glyph(mut v, "github")
+            v.span { v => v.text("${p.owner}/${p.name}") }
+            v.text("→")
+        }
+    }
+    pagination(mut v, page)
+}
+
+fn editor(mut v: web.View<()>, p: Project) {
+    v.el("form", class: "editor") { v =>
+        v.attr("action", "/submit")
+        v.attr("method", "post")
+        v.attr("enctype", "multipart/form-data")
+        v.el("input") { v => v.attr("type", "hidden"); v.attr("name", "repo"); v.attr("value", p.id) }
+        v.div(class: "selected") { v =>
+            image(mut v, p.icon, "avatar")
+            v.span { v => v.text("${p.owner}/${p.name}") }
+            v.link("/submit") { v => v.text("Change") }
+        }
+        v.label { v =>
+            v.text("Description")
+            v.el("textarea") { v =>
+                v.attr("name", "description")
+                v.attr("maxlength", "240")
+                v.attr("rows", "3")
+                v.attr("required", "required")
+                v.text(p.description)
+            }
+        }
+        v.label { v =>
+            v.text("Website (optional)")
+            v.el("input") { v =>
+                v.attr("name", "website")
+                v.attr("type", "url")
+                v.attr("placeholder", "https://example.com")
+                v.attr("maxlength", "2048")
+                v.attr("value", p.website)
+            }
+        }
+        v.el("button", class: "primary") { v => v.text("Submit project") }
+    }
+}
+
+fn panel(mut v: web.View<()>, page: Page) {
+    v.section(class: "panel") { v =>
+        v.link("/", class: "back") { v => v.text("← Directory") }
+        v.h1 { v => v.text(page.title) }
+        if !page.message.is_empty() { v.p { v => v.text(page.message) } }
+        if page.screen == "login" {
+            v.link("/auth/login", class: "primary login") { v =>
+                glyph(mut v, "github")
+                v.text("Continue with GitHub")
+            }
+        } else if page.screen == "retry" {
+            v.link("/submit", class: "back") { v => v.text("Try again") }
+        } else if page.screen == "repos" || page.screen == "edit" {
+            if page.screen == "repos" { choose(mut v, page) }
+            else { editor(mut v, page.projects[0]) }
+            v.el("form", class: "logout") { v =>
+                v.attr("method", "post")
+                v.attr("action", "/auth/logout")
+                v.el("button") { v => v.text("Sign out") }
+            }
+        }
+    }
+}
