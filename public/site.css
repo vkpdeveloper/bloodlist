@@ -389,6 +389,7 @@ article p {
   margin-bottom: 4px;
 }
 .pinned article {
+  position: relative;
   grid-template-columns: 50px 1fr auto auto;
   grid-template-rows: auto 1fr;
   gap: 16px;
@@ -396,6 +397,16 @@ article p {
   padding: 24px 26px;
   background: linear-gradient(115deg, #1e1719, #141313 75%);
   border: 0;
+}
+.maker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #d4cdce;
+  background: #35191f;
 }
 .pinned .avatar {
   width: 50px;

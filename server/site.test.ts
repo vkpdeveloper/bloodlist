@@ -78,6 +78,23 @@ test("pinned projects appear once above ordinary search results", async () => {
   assert.doesNotMatch(featured, /example/);
 });
 
+test("only VMBridge is labelled as the maker's own project", async () => {
+  const projects = ["earbleed", "vmbridge"].map((name, index) => ({
+    id: String(index + 1),
+    name,
+    pinned: true,
+    owner: "vkpdeveloper",
+    description: "A project",
+    website: "",
+    stars: "0",
+    icon: "/favicon.png",
+  }));
+  const html = await page("Directory", { screen: "home", projects }).text();
+  const [, earbleed, vmbridge] = html.split("<article>");
+  assert.doesNotMatch(earbleed, /From the maker/);
+  assert.match(vmbridge, /From the maker/);
+});
+
 test("a rejected OAuth state cannot establish a session", async () => {
   const response = await app.fetch(new Request("http://localhost/auth/login"));
   const cookie = response.headers.get("set-cookie")!.split(";")[0];

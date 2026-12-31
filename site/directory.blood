@@ -16,6 +16,10 @@ fn project(mut v: web.View<()>, p: Project) {
             }
             v.link("https://github.com/${p.owner}", class: "author") { v => v.text("@${p.owner}") }
         }
+        // VMBridge is promoted here but is not written in Blood.
+        if p.owner == "vkpdeveloper" && p.name == "vmbridge" {
+            v.span(class: "maker") { v => v.text("From the maker") }
+        }
         v.p { v => v.text(p.description) }
         v.span(class: "stars", label: count, title: "GitHub stars") { v =>
             glyph(mut v, "star")
