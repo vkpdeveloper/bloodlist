@@ -13,6 +13,7 @@ const { default: app } = await import("../api/index.ts");
 const { session } = await import("./auth.ts");
 const { page } = await import("./pages.ts");
 const { normalizeIcon } = await import("./icons.ts");
+const { fetchStars } = await import("./stars.ts");
 
 test("Blood escapes project text and search input, including output larger than the initial buffer", async () => {
   const project = {
@@ -271,6 +272,44 @@ test("sponsor cards use referral links and open slots share the contact dialog",
   assert.equal(html.match(/<dialog id="sponsor"/g)?.length, 1);
   assert.equal(html.match(/href="https:\/\/x.com\/vkpdeveloper"/g)?.length, 1);
   assert.match(html, /<dialog [^>]+>.*?Message on X.*?<\/dialog>/s);
+});
+
+test("star refresh needs the cron secret and skips repositories GitHub cannot return", async () => {
+  const original = globalThis.fetch;
+  const secret = process.env.CRON_SECRET;
+  let requests = 0;
+  globalThis.fetch = async (input) => {
+    requests++;
+    const id = Number(new URL(String(input)).pathname.split("/").pop());
+    if (id === 2) return new Response(null, { status: 404 });
+    if (id === 3) throw new TypeError("network error");
+    return Response.json({ stargazers_count: id * 10 });
+  };
+  try {
+    const refresh = (authorization: string) =>
+      app.fetch(
+        new Request("http://localhost/cron/stars", {
+          headers: { authorization },
+        }),
+      );
+    delete process.env.CRON_SECRET;
+    assert.equal((await refresh("Bearer undefined")).status, 401);
+    process.env.CRON_SECRET = "right";
+    assert.equal((await refresh("Bearer wrong")).status, 401);
+    assert.equal(requests, 0);
+
+    const ids = Array.from({ length: 12 }, (_, i) => String(i + 1));
+    const found = new Map(
+      (await fetchStars(ids)).map(({ id, stars }) => [id, stars]),
+    );
+    assert.equal(found.size, 10);
+    assert.equal(found.get("12"), 120);
+    assert.ok(!found.has("2") && !found.has("3"));
+  } finally {
+    globalThis.fetch = original;
+    if (secret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = secret;
+  }
 });
 
 test("organization access is opt-in and asks only for read:org", async () => {

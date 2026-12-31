@@ -1,9 +1,11 @@
 {
   "functions": { "api/index.ts": { "includeFiles": "server/site.wasm" } },
+  "crons": [{ "path": "/cron/stars", "schedule": "0 0 * * *" }],
   "rewrites": [
     { "source": "/", "destination": "/api" },
     { "source": "/submit", "destination": "/api" },
     { "source": "/auth/:path*", "destination": "/api" },
-    { "source": "/icons/:path*", "destination": "/api" }
+    { "source": "/icons/:path*", "destination": "/api" },
+    { "source": "/cron/stars", "destination": "/api" }
   ]
 }

@@ -44,7 +44,7 @@ Bloodlist checks public organization memberships automatically. For private memb
 <details>
 <summary><strong>What does Bloodlist import?</strong></summary>
 
-By default, GitHub sign-in requests public data only. Bloodlist imports the repository description, homepage, and star count. You can edit the description and website before submitting. Stars reflect the count at submission.
+By default, GitHub sign-in requests public data only. Bloodlist imports the repository description, homepage, and star count. You can edit the description and website before submitting. Star counts update once a day.
 
 Upload a PNG, JPEG, or WebP up to 1 MB to use your own icon. Otherwise Bloodlist tries a logo in the repository, then the website’s favicon via Google, then the owner’s GitHub avatar. It stores uploaded and discovered icons as 128-pixel WebP images in Postgres.
 
@@ -116,8 +116,8 @@ Restart the dev server after rebuilding. Commit the updated `server/site.wasm` w
 <details>
 <summary><strong>Deploy to Vercel</strong></summary>
 
-Import the repository with the **Other** framework preset, the repository root, default build settings, and Node.js 24. Set all five [environment variables](.env.example). Use the canonical HTTPS origin for `APP_URL` and register its `/auth/callback` URL in the GitHub OAuth app. Generate a fresh production session secret and keep secrets out of Git and untrusted previews.
+Import the repository with the **Other** framework preset, the repository root, default build settings, and Node.js 24. Set all six [environment variables](.env.example). Use the canonical HTTPS origin for `APP_URL` and register its `/auth/callback` URL in the GitHub OAuth app. Generate fresh production values for `SESSION_SECRET` and `CRON_SECRET`, and keep secrets out of Git and untrusted previews.
 
-[Vercel’s configuration](vercel.json) routes dynamic requests to the function and includes the compiled Blood module. Vercel serves the [public assets](public) directly.
+[Vercel’s configuration](vercel.json) routes dynamic requests to the function and includes the compiled Blood module. Vercel serves the [public assets](public) directly. A daily cron job calls `/cron/stars` with `CRON_SECRET` to update star counts.
 
 </details>
