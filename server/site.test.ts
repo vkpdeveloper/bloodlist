@@ -245,18 +245,26 @@ test("sponsor cards use referral links and open slots share the contact dialog",
   );
   assert.equal(
     html.match(/commandfor="sponsor" command="show-modal"/g)?.length,
-    3,
+    2,
   );
-  for (const [name, icon, url] of [
+  const cards = [...html.matchAll(/<a class="sponsor-card"[^>]*>.*?<\/a>/g)];
+  const sponsors = [
+    [
+      "Heedeo",
+      "heedeo",
+      "https://heedeo.com/?utm_source=bloodlist&amp;utm_medium=sponsor",
+    ],
     ["InstaBox", "instabox", "https://go.instabox.sh/vaibhav-pathak"],
     ["ComputeSDK", "computesdk", "https://computesdk.com/?ref=bloodlist"],
     ["Context.dev", "context", "https://context.dev/?ref=bloodlist"],
-  ]) {
-    const link = groups[1]
-      .split("</a>")
-      .find((part) => part.includes('href="' + url + '"'));
-    assert.ok(link);
-    assert.ok(link.includes('src="/' + icon + '.png"') && link.endsWith(name));
+  ];
+  assert.equal(cards.length, sponsors.length);
+  for (const [i, [name, icon, url]] of sponsors.entries()) {
+    const link = cards[i][0];
+    assert.ok(link.includes('href="' + url + '"'));
+    assert.ok(
+      link.includes('src="/' + icon + '.png"') && link.endsWith(name + "</a>"),
+    );
     assert.match(link, /rel="sponsored noopener noreferrer"/);
     assert.ok(readFileSync("public/" + icon + ".png").length);
   }

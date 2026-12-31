@@ -112,15 +112,16 @@ fn sponsor(mut v: web.View<()>, name: str, icon: str, url: str) {
 
 fn sponsors(mut v: web.View<()>) {
     v.aside(class: "sponsor-slots", label: "Sponsors") { v =>
+        sponsor(mut v, "Heedeo", "/heedeo.png", "https://heedeo.com/?utm_source=bloodlist&utm_medium=sponsor")
         sponsor(mut v, "InstaBox", "/instabox.png", "https://go.instabox.sh/vaibhav-pathak")
         sponsor(mut v, "ComputeSDK", "/computesdk.png", "https://computesdk.com/?ref=bloodlist")
-        sponsor(mut v, "Context.dev", "/context.png", "https://context.dev/?ref=bloodlist")
     }
 }
 
 fn sponsor_slots(mut v: web.View<()>) {
     v.aside(class: "sponsor-slots", label: "Sponsorships") { v =>
-        for _ in 0..3 {
+        sponsor(mut v, "Context.dev", "/context.png", "https://context.dev/?ref=bloodlist")
+        for _ in 0..2 {
             v.el("button") { v =>
                 v.attr("type", "button")
                 v.attr("commandfor", "sponsor")

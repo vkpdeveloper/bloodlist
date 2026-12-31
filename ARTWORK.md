@@ -14,8 +14,9 @@ Create a panoramic abstract screen-print texture for a black programming website
 
 ## Sponsor marks
 
-The directory serves the three sponsor marks locally as 160 × 160 PNGs. Each mark belongs to its respective sponsor.
+The directory serves sponsor marks locally as 160 × 160 PNGs. Each mark belongs to its respective sponsor.
 
+- [Heedeo](https://heedeo.com/) uses the supplied square logo.
 - [InstaBox](https://instabox.sh/) uses its [site icon](https://instabox.sh/assets/b5a0bdd319d4373f/favicon.svg).
 - [ComputeSDK](https://computesdk.com/) uses the square mark from its [dark-background logo](https://logos.computesdk.com/api/svg/computesdk/bounded/logo-dark?v=9cbf667f72).
 - [Context.dev](https://context.dev/) uses its [touch icon](https://www.context.dev/apple-touch-icon.png).

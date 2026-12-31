@@ -803,12 +803,12 @@ header .wordmark {
   .sponsor-slots:last-of-type > :nth-child(n + 2) {
     top: calc(2 * var(--step));
   }
-  .sponsor-card:nth-child(odd),
-  .sponsor-slots button:nth-child(even) {
+  .sponsor-slots:first-of-type > :nth-child(odd),
+  .sponsor-slots:last-of-type > :nth-child(even) {
     right: calc(100% + var(--slot-gap));
   }
-  .sponsor-card:nth-child(even),
-  .sponsor-slots button:nth-child(odd) {
+  .sponsor-slots:first-of-type > :nth-child(even),
+  .sponsor-slots:last-of-type > :nth-child(odd) {
     left: calc(100% + var(--slot-gap));
   }
 }
